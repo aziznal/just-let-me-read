@@ -1,11 +1,17 @@
 package expo.modules.pdfpages
 
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import android.util.Log
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
+
+private const val TAG = "PdfPages"
 
 class PdfPagesModule : Module() {
   override fun definition() = ModuleDefinition {
@@ -13,6 +19,59 @@ class PdfPagesModule : Module() {
 
     AsyncFunction("getPageCount") { fileUri: String ->
       openRenderer(fileUri).use { renderer -> renderer.pageCount }
+    }
+
+    // Every page's size in PDF points (1/72 inch), in page order. Lets the caller lay out
+    // all pages before rendering any. Opens the PDF once instead of once per page.
+    AsyncFunction("getPageSizes") { fileUri: String ->
+      openRenderer(fileUri).use { renderer ->
+        (0 until renderer.pageCount).map { pageIndex ->
+          renderer.openPage(pageIndex).use { page ->
+            mapOf("width" to page.width, "height" to page.height)
+          }
+        }
+      }
+    }
+
+    // Draws one page at widthPx pixels wide (height follows the page's aspect ratio),
+    // saves the drawing as a PNG in the cache folder, and returns the PNG's file:// URI.
+    // A page already rendered at the same width comes straight from the cache.
+    AsyncFunction("renderPage") { fileUri: String, pageIndex: Int, widthPx: Int ->
+      require(widthPx > 0) { "widthPx must be positive, got $widthPx" }
+
+      val output = cachedPageFile(fileUri, pageIndex, widthPx)
+      // One render at a time. A page bitmap at tablet width is ~30 MB, and the list asks for
+      // several pages at once while scrolling. Parallel renders would risk running out of memory.
+      synchronized(renderLock) {
+        if (!output.exists()) renderPageToFile(fileUri, pageIndex, widthPx, output)
+      }
+      Uri.fromFile(output).toString()
+    }
+  }
+
+  private val renderLock = Any()
+
+  private fun renderPageToFile(fileUri: String, pageIndex: Int, widthPx: Int, output: File) {
+    val startedAt = SystemClock.elapsedRealtime()
+    openRenderer(fileUri).use { renderer ->
+      openPage(renderer, pageIndex).use { page ->
+        val heightPx = Math.round(widthPx.toDouble() * page.height / page.width).toInt()
+        val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        try {
+          // PdfRenderer leaves unpainted areas transparent. Most PDFs assume a white page.
+          bitmap.eraseColor(Color.WHITE)
+          page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+          val renderedAt = SystemClock.elapsedRealtime()
+          // Write to a temp file, then rename, so a crash mid-write never leaves a broken PNG in the cache.
+          val partial = File(output.path + ".partial")
+          partial.outputStream().use { stream -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream) }
+          partial.renameTo(output)
+          // Read with: adb logcat -s PdfPages
+          Log.d(TAG, "page $pageIndex at ${widthPx}px: render ${renderedAt - startedAt} ms, png ${SystemClock.elapsedRealtime() - renderedAt} ms")
+        } finally {
+          bitmap.recycle()
+        }
+      }
     }
   }
 
@@ -28,5 +87,21 @@ class PdfPagesModule : Module() {
       fd.close()
       throw e
     }
+  }
+
+  // A renderer allows only one open page at a time. The caller must close the returned page.
+  private fun openPage(renderer: PdfRenderer, pageIndex: Int): PdfRenderer.Page {
+    require(pageIndex in 0 until renderer.pageCount) {
+      "pageIndex $pageIndex is out of range (0 to ${renderer.pageCount - 1})"
+    }
+    return renderer.openPage(pageIndex)
+  }
+
+  // One folder per PDF, keyed by the PDF's path. Spike-grade: a changed PDF at the same path keeps stale pages.
+  private fun cachedPageFile(fileUri: String, pageIndex: Int, widthPx: Int): File {
+    val pdfKey = Integer.toHexString(fileUri.hashCode())
+    val dir = File(appContext.cacheDirectory, "pdf-pages/$pdfKey")
+    dir.mkdirs()
+    return File(dir, "page-$pageIndex-w$widthPx.png")
   }
 }

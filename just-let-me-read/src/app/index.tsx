@@ -1,20 +1,21 @@
 import { Asset } from "expo-asset";
-import { File } from "expo-file-system";
 import { useEffect, useState } from "react";
-import { Text, View, StyleSheet } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
-import PdfPages from "../../modules/pdf-pages";
+import PdfPages, { type PageSize } from "../../modules/pdf-pages";
+import { PageList } from "../reader/PageList";
 
 // Test book for the renderer spike. Git ignores PDFs, so a fresh clone must add this file by hand.
 const TEST_BOOK = require("../../assets/books/test-book.pdf");
 
-type BookFile =
+type Book =
   | { status: "loading" }
-  | { status: "ready"; uri: string; sizeBytes: number | null; pageCount: number }
+  | { status: "ready"; uri: string; pageSizes: PageSize[] }
   | { status: "error"; message: string };
 
 export default function Index() {
-  const [bookFile, setBookFile] = useState<BookFile>({ status: "loading" });
+  const { width: screenWidth } = useWindowDimensions();
+  const [book, setBook] = useState<Book>({ status: "loading" });
 
   useEffect(() => {
     // PdfRenderer needs a real file on disk. downloadAsync() copies the bundled
@@ -25,43 +26,41 @@ export default function Index() {
         if (!asset.localUri) {
           throw new Error("downloadAsync() finished without a localUri");
         }
-        setBookFile({
+        setBook({
           status: "ready",
           uri: asset.localUri,
-          sizeBytes: new File(asset.localUri).size,
-          pageCount: await PdfPages.getPageCount(asset.localUri),
+          pageSizes: await PdfPages.getPageSizes(asset.localUri),
         });
       })
       .catch((error: unknown) => {
-        setBookFile({ status: "error", message: String(error) });
+        setBook({ status: "error", message: String(error) });
       });
   }, []);
 
+  if (book.status === "ready") {
+    return (
+      <PageList
+        bookUri={book.uri}
+        pageSizes={book.pageSizes}
+        width={screenWidth}
+      />
+    );
+  }
+
   return (
-    <View style={styles.container}>
-      {bookFile.status === "loading" && <Text>Copying test book…</Text>}
-      {bookFile.status === "ready" && (
-        <>
-          <Text>{bookFile.uri}</Text>
-          <Text>
-            {bookFile.sizeBytes === null
-              ? "Size unknown"
-              : `${(bookFile.sizeBytes / 1024 / 1024).toFixed(1)} MB`}
-          </Text>
-          <Text>{bookFile.pageCount} pages</Text>
-        </>
-      )}
-      {bookFile.status === "error" && <Text>{bookFile.message}</Text>}
+    <View style={styles.centered}>
+      <Text>
+        {book.status === "loading" ? "Opening test book…" : book.message}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  centered: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
     padding: 16,
   },
 });
