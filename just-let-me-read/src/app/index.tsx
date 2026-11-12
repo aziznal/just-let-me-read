@@ -9,6 +9,7 @@ import {
   type PageListHandle,
 } from "../reader/PageList";
 import { findMarginBand } from "../reader/contentBounds";
+import type { ReadingLocation } from "../reader/readingLocation";
 import { ReaderToolbar } from "../reader/ReaderToolbar";
 
 // Test book for the renderer spike. Git ignores PDFs, so a fresh clone must add this file by hand.
@@ -25,7 +26,11 @@ export default function Index() {
   const [axisMode, setAxisMode] = useState<AxisMode>("auto");
   const [currentPage, setCurrentPage] = useState(0);
   const [zoom, setZoom] = useState(1);
+  const [darkMode, setDarkMode] = useState(false);
   const pageList = useRef<PageListHandle>(null);
+  // The latest reading location, kept in memory only for now. A ref, because nothing on
+  // screen shows the location, so a change must not re-render the screen.
+  const readingLocation = useRef<ReadingLocation | null>(null);
 
   useEffect(() => {
     // PdfRenderer needs a real file on disk. downloadAsync() copies the bundled
@@ -70,6 +75,8 @@ export default function Index() {
               console.warn("Fit margins failed", error);
             });
           }}
+          darkMode={darkMode}
+          onDarkModeChange={setDarkMode}
         />
         <PageList
           ref={pageList}
@@ -77,8 +84,12 @@ export default function Index() {
           pageSizes={book.pageSizes}
           width={screenWidth}
           axisMode={axisMode}
+          darkMode={darkMode}
           onPageChange={setCurrentPage}
           onZoomChange={setZoom}
+          onLocationChange={(location) => {
+            readingLocation.current = location;
+          }}
         />
       </View>
     );

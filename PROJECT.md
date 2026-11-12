@@ -49,8 +49,9 @@ jlmr stores your PDFs in one place, opens each book where you left off on any de
 | D6 | Version 1 is Android only. Web comes last. | The owner reads mostly on an Android tablet. |
 | D7 | The repo is a monorepo managed with plain pnpm workspaces. No Turborepo, Nx, or similar tools. | Two or three packages do not need a build orchestrator. A root `pnpm-workspace.yaml` gets added when the second package (server) arrives. |
 | D8 | Test PDFs stay out of git (`*.pdf` in the root `.gitignore`). | Test books are large and copyrighted. |
+| D9 | The reading location is `{ page, pageY, zoom, centerX }`, all relative to the page: the zero-based page at the top of the screen, how far down that page the screen top sits (0 to 1), the zoom (1 = page width fills the screen width), and the point of the page width at the screen's horizontal center (0 to 1). Type: `src/reader/readingLocation.ts`. Resolves Q3. | Sync moves the location between screens of different widths and orientations. Pixel offsets only mean the right spot on one screen width. A device that prefers its own zoom can ignore `zoom` and `centerX` when it restores. |
 
 ## Open questions
 
-- Q3. What is the reading location format? Candidate: `{ page, zoom, offsetX, offsetY }`. Must be fixed before sync work.
+- ~~Q3. What is the reading location format?~~ Resolved by D9.
 - Q4. Which login method comes first? Candidates: email link or Google. Passkeys come later.

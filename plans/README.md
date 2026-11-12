@@ -8,6 +8,8 @@ The board tracks the work on jlmr. Each card is one Markdown file. A card moves 
 | C2 | `doing/` | Work in progress. Keep this column to one or two cards. |
 | C3 | `done/` | Finished work. Cards keep their notes as a record. |
 
+Ideas that are not planned yet live in [ideas.md](./ideas.md), the idea bin.
+
 ## Card rules
 
 1. Name card files `NN-short-name.md`. The number sets the priority order within a column.

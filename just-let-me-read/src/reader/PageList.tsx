@@ -15,10 +15,12 @@ import Animated, {
   withDecay,
   withTiming,
 } from "react-native-reanimated";
-import { scheduleOnRN } from "react-native-worklets";
+import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 
-import PdfPages, { type PageSize } from "../../modules/pdf-pages";
+import type { PageSize } from "../../modules/pdf-pages";
 import { computeRowLayout, PAGE_GAP, rowAt } from "./pageLayout";
+import { locationFromTransform, type ReadingLocation } from "./readingLocation";
+import { requestRender, setFocusPage } from "./renderQueue";
 
 // Zoom 1 fits a page to the viewport width. Below 1, pages shrink and sit centered.
 const MIN_ZOOM = 0.25;
@@ -61,10 +63,14 @@ type PageListProps = {
   /** Width of the viewport in dp. At zoom 1, each page is this wide. */
   width: number;
   axisMode: AxisMode;
+  /** Shows pages with inverted colors: light text on a dark page. */
+  darkMode: boolean;
   /** Called with the zero-based index of the page at the top of the viewport, when that page changes. */
   onPageChange: (pageIndex: number) => void;
   /** Called with the zoom once a pinch or preset settles. */
   onZoomChange: (zoom: number) => void;
+  /** Called with the reading location each time the pages stop moving. */
+  onLocationChange: (location: ReadingLocation) => void;
   ref?: Ref<PageListHandle>;
 };
 
@@ -82,8 +88,10 @@ export function PageList({
   pageSizes,
   width,
   axisMode,
+  darkMode,
   onPageChange,
   onZoomChange,
+  onLocationChange,
   ref,
 }: PageListProps) {
   const layout = computeRowLayout(pageSizes, width);
@@ -111,6 +119,12 @@ export function PageList({
   // because the pinch moved the content under the finger.
   const panInterrupted = useSharedValue(false);
 
+  // Preset animation, on the UI thread. One value runs from 0 to 1, and a reaction below
+  // moves the transform from glideFrom to glideTo in step with it.
+  const glide = useSharedValue(1);
+  const glideFrom = useSharedValue({ zoom: 1, x: 0, y: 0 });
+  const glideTo = useSharedValue({ zoom: 1, x: 0, y: 0 });
+
   // The range each offset may take at a given zoom. Content narrower or shorter than the
   // viewport sits centered horizontally and at the top vertically.
   function boundsAt(atZoom: number) {
@@ -131,6 +145,7 @@ export function PageList({
     cancelAnimation(zoom);
     cancelAnimation(offsetX);
     cancelAnimation(offsetY);
+    cancelAnimation(glide);
   }
 
   function settleZoom(settledZoom: number) {
@@ -138,39 +153,84 @@ export function PageList({
     onZoomChange(settledZoom);
   }
 
+  // Sends the reading location to the JS side. Runs once the pages stop moving, never per
+  // frame, so the JS side gets one call per pan, fling, pinch, preset, or page jump.
+  function reportLocation() {
+    "worklet";
+    scheduleOnRN(
+      onLocationChange,
+      locationFromTransform(layout, width, zoom.get(), offsetX.get(), offsetY.get()),
+    );
+  }
+
+  function goToPageOnUI(pageIndex: number) {
+    "worklet";
+    const index = clamp(pageIndex, 0, layout.offsets.length - 1);
+    const bounds = boundsAt(zoom.get());
+    stopMotion();
+    offsetY.set(
+      clamp(-layout.offsets[index] * zoom.get(), bounds.minY, bounds.maxY),
+    );
+    reportLocation();
+  }
+
+  function zoomToFitOnUI(left: number, right: number) {
+    "worklet";
+    const targetZoom = clamp(1 / (right - left), MIN_ZOOM, MAX_ZOOM);
+    const bounds = boundsAt(targetZoom);
+    // Center the band. When the zoom hits MAX_ZOOM, the band stays narrower than the viewport.
+    const targetX = width / 2 - targetZoom * width * ((left + right) / 2);
+    const topContentY = -offsetY.get() / zoom.get();
+    const targetY = -topContentY * targetZoom;
+    stopMotion();
+    glideFrom.set({ zoom: zoom.get(), x: offsetX.get(), y: offsetY.get() });
+    glideTo.set({
+      zoom: targetZoom,
+      x: clamp(targetX, bounds.minX, bounds.maxX),
+      y: clamp(targetY, bounds.minY, bounds.maxY),
+    });
+    glide.set(0);
+    glide.set(
+      withTiming(1, { duration: SETTLE_MS }, (finished) => {
+        "worklet";
+        if (!finished) return;
+        // This callback runs before the reaction below applies the last frame. Apply the
+        // last frame here, so the location report sees the final spot.
+        const to = glideTo.get();
+        zoom.set(to.zoom);
+        offsetX.set(to.x);
+        offsetY.set(to.y);
+        scheduleOnRN(settleZoom, targetZoom);
+        reportLocation();
+      }),
+    );
+  }
+
+  // A preset moves offsetY by zoom × (distance down the book), hundreds of thousands of px
+  // deep into a book, so offsetY and zoom must move in exact step. Three withTiming calls
+  // would not: each reads the clock when it starts, and a 1 ms gap between them is a
+  // 500 px bounce. Every frame of a preset sets all three from the one glide value.
+  useAnimatedReaction(
+    () => glide.get(),
+    (progress, previous) => {
+      // The first run happens at mount, before any preset.
+      if (previous === null) return;
+      const from = glideFrom.get();
+      const to = glideTo.get();
+      zoom.set(from.zoom + (to.zoom - from.zoom) * progress);
+      offsetX.set(from.x + (to.x - from.x) * progress);
+      offsetY.set(from.y + (to.y - from.y) * progress);
+    },
+  );
+
+  // Both handle methods run their work on the UI thread in one call, so a preset reads the
+  // transform as it is on screen, not as it was when the JS thread last heard about it.
   useImperativeHandle(ref, () => ({
     goToPage(pageIndex) {
-      const index = clamp(pageIndex, 0, pageSizes.length - 1);
-      const bounds = boundsAt(zoom.get());
-      stopMotion();
-      offsetY.set(
-        clamp(-layout.offsets[index] * zoom.get(), bounds.minY, bounds.maxY),
-      );
+      scheduleOnUI(goToPageOnUI, pageIndex);
     },
     zoomToFit(left, right) {
-      const targetZoom = clamp(1 / (right - left), MIN_ZOOM, MAX_ZOOM);
-      const bounds = boundsAt(targetZoom);
-      // Center the band. When the zoom hits MAX_ZOOM, the band stays narrower than the viewport.
-      const targetX = width / 2 - targetZoom * width * ((left + right) / 2);
-      const topContentY = -offsetY.get() / zoom.get();
-      const targetY = -topContentY * targetZoom;
-      stopMotion();
-      offsetX.set(
-        withTiming(clamp(targetX, bounds.minX, bounds.maxX), {
-          duration: SETTLE_MS,
-        }),
-      );
-      offsetY.set(
-        withTiming(clamp(targetY, bounds.minY, bounds.maxY), {
-          duration: SETTLE_MS,
-        }),
-      );
-      zoom.set(
-        withTiming(targetZoom, { duration: SETTLE_MS }, (finished) => {
-          "worklet";
-          if (finished) scheduleOnRN(settleZoom, targetZoom);
-        }),
-      );
+      scheduleOnUI(zoomToFitOnUI, left, right);
     },
   }));
 
@@ -210,9 +270,14 @@ export function PageList({
         }),
       );
       offsetY.set(
-        withTiming(clamp(offsetY.get(), bounds.minY, bounds.maxY), {
-          duration: SETTLE_MS,
-        }),
+        withTiming(
+          clamp(offsetY.get(), bounds.minY, bounds.maxY),
+          { duration: SETTLE_MS },
+          (finished) => {
+            "worklet";
+            if (finished) reportLocation();
+          },
+        ),
       );
       scheduleOnRN(settleZoom, zoom.get());
     },
@@ -261,18 +326,25 @@ export function PageList({
       const bounds = boundsAt(zoom.get());
       if (panAxis.get() !== "y") {
         offsetX.set(
-          withDecay({
-            velocity: event.velocityX,
-            clamp: [bounds.minX, bounds.maxX],
-          }),
+          withDecay(
+            { velocity: event.velocityX, clamp: [bounds.minX, bounds.maxX] },
+            (finished) => {
+              "worklet";
+              // A Free-mode fling runs two decays, and both report. The second call is the final spot.
+              if (finished) reportLocation();
+            },
+          ),
         );
       }
       if (panAxis.get() !== "x") {
         offsetY.set(
-          withDecay({
-            velocity: event.velocityY,
-            clamp: [bounds.minY, bounds.maxY],
-          }),
+          withDecay(
+            { velocity: event.velocityY, clamp: [bounds.minY, bounds.maxY] },
+            (finished) => {
+              "worklet";
+              if (finished) reportLocation();
+            },
+          ),
         );
       }
     },
@@ -281,6 +353,8 @@ export function PageList({
   const gestures = useSimultaneousGestures(pinch, pan);
 
   function showRows(first: number, last: number) {
+    // Before the rows mount, so their render requests already see the new focus.
+    setFocusPage(first);
     setVisibleRows({ first, last });
     if (first !== reportedPage.current) {
       reportedPage.current = first;
@@ -335,8 +409,11 @@ export function PageList({
 
   return (
     <GestureDetector gesture={gestures}>
+      {/* Dark mode filters the viewport, because the viewport is screen-sized. Android draws a
+          filtered view into an offscreen buffer the size of that view. The content view is the
+          whole book, and a filter on each page would apply before the zoom and soften the text. */}
       <View
-        style={styles.viewport}
+        style={[styles.viewport, darkMode && styles.dark]}
         onLayout={(event) => viewportHeight.set(event.nativeEvent.layout.height)}
       >
         <Animated.View
@@ -384,7 +461,8 @@ function PageRow({
   const [imageUri, setImageUri] = useState<string | null>(null);
 
   useEffect(() => {
-    // A row that unmounts before its render finishes ignores the result.
+    // A row that unmounts takes its request out of the render queue. A render Kotlin already
+    // started still finishes, and the row ignores the result.
     let cancelled = false;
     // Render at physical pixels for the zoom, so the page stays sharp on high-density screens.
     const maxWidthPx = Math.floor(
@@ -394,7 +472,8 @@ function PageRow({
       Math.round(width * renderZoom * PixelRatio.get()),
       maxWidthPx,
     );
-    PdfPages.renderPage(bookUri, pageIndex, widthPx)
+    const request = requestRender(bookUri, pageIndex, widthPx);
+    request.promise
       .then((uri) => {
         if (!cancelled) setImageUri(uri);
       })
@@ -403,6 +482,7 @@ function PageRow({
       });
     return () => {
       cancelled = true;
+      request.cancel();
     };
   }, [bookUri, pageIndex, pageSize, width, renderZoom]);
 
@@ -418,6 +498,9 @@ function PageRow({
           // expo-image shrinks bitmaps to the view's size in the layout by default. The view
           // stays at zoom-1 size while the transform scales it up, so keep every pixel.
           allowDownscaling={false}
+          // Kotlin already keeps every page PNG in its own cache folder. expo-image's disk
+          // cache would store a second copy of each one.
+          cachePolicy="memory"
         />
       )}
     </View>
@@ -429,6 +512,12 @@ const styles = StyleSheet.create({
     flex: 1,
     overflow: "hidden",
     backgroundColor: "#d4d4d4",
+  },
+  // Invert turns white paper black and black text white. Invert also flips every hue to its
+  // opposite (red to cyan), so a 180° hue rotation turns colors back to roughly their own hue.
+  // Needs Android 12 (API 31) or newer. Older versions ignore the filter.
+  dark: {
+    filter: [{ invert: 1 }, { hueRotate: "180deg" }],
   },
   content: {
     transformOrigin: "left top",

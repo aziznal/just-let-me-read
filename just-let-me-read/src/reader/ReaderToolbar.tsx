@@ -24,6 +24,8 @@ type ReaderToolbarProps = {
   zoom: number;
   onFitWidth: () => void;
   onFitMargins: () => void;
+  darkMode: boolean;
+  onDarkModeChange: (darkMode: boolean) => void;
 };
 
 export function ReaderToolbar({
@@ -35,6 +37,8 @@ export function ReaderToolbar({
   zoom,
   onFitWidth,
   onFitMargins,
+  darkMode,
+  onDarkModeChange,
 }: ReaderToolbarProps) {
   const [pageInput, setPageInput] = useState("");
 
@@ -97,6 +101,19 @@ export function ReaderToolbar({
         <Text>Margins</Text>
       </Pressable>
       <Text style={styles.zoomReadout}>{Math.round(zoom * 100)}%</Text>
+
+      <Pressable
+        onPress={() => onDarkModeChange(!darkMode)}
+        accessibilityRole="switch"
+        accessibilityState={{ checked: darkMode }}
+        style={[
+          styles.button,
+          styles.groupLabel,
+          darkMode && styles.segmentSelected,
+        ]}
+      >
+        <Text style={darkMode && styles.segmentTextSelected}>Dark</Text>
+      </Pressable>
     </View>
   );
 }

@@ -20,6 +20,11 @@ private const val BOUNDS_WIDTH_PX = 300
 private const val INK_THRESHOLD = 200
 private const val MIN_INK_PIXELS = 2
 
+// Page cache limits. Above CACHE_MAX_BYTES, the least recently used pages are deleted until the
+// cache is under CACHE_TRIM_TO_BYTES. The gap means a trim runs now and then, not after every render.
+private const val CACHE_MAX_BYTES = 200L * 1024 * 1024
+private const val CACHE_TRIM_TO_BYTES = 150L * 1024 * 1024
+
 class PdfPagesModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("PdfPages")
@@ -50,7 +55,13 @@ class PdfPagesModule : Module() {
       // One render at a time. A page bitmap at tablet width is ~30 MB, and the list asks for
       // several pages at once while scrolling. Parallel renders would risk running out of memory.
       synchronized(renderLock) {
-        if (!output.exists()) renderPageToFile(fileUri, pageIndex, widthPx, output)
+        if (output.exists()) {
+          // Marks the page as recently used, so a trim deletes it last.
+          output.setLastModified(System.currentTimeMillis())
+        } else {
+          renderPageToFile(fileUri, pageIndex, widthPx, output)
+          trimCache()
+        }
       }
       Uri.fromFile(output).toString()
     }
@@ -147,6 +158,26 @@ class PdfPagesModule : Module() {
     }
   }
 
+  // Deletes the least recently used files once the cache passes CACHE_MAX_BYTES. Runs inside
+  // renderLock, so no PNG is mid-write. Any .partial file is a leftover from a crash.
+  private fun trimCache() {
+    val files = cacheRoot().walk().filter { it.isFile }.toList()
+    var totalBytes = files.sumOf { it.length() }
+    if (totalBytes <= CACHE_MAX_BYTES) return
+    var deleted = 0
+    for (file in files.sortedBy { it.lastModified() }) {
+      if (totalBytes <= CACHE_TRIM_TO_BYTES) break
+      val bytes = file.length()
+      if (file.delete()) {
+        totalBytes -= bytes
+        deleted++
+      }
+    }
+    Log.d(TAG, "cache trim: deleted $deleted files, ${totalBytes / 1024 / 1024} MB left")
+  }
+
+  private fun cacheRoot() = File(appContext.cacheDirectory, "pdf-pages")
+
   // A renderer allows only one open page at a time. The caller must close the returned page.
   private fun openPage(renderer: PdfRenderer, pageIndex: Int): PdfRenderer.Page {
     require(pageIndex in 0 until renderer.pageCount) {
@@ -158,7 +189,7 @@ class PdfPagesModule : Module() {
   // One folder per PDF, keyed by the PDF's path. Spike-grade: a changed PDF at the same path keeps stale pages.
   private fun cachedPageFile(fileUri: String, pageIndex: Int, widthPx: Int): File {
     val pdfKey = Integer.toHexString(fileUri.hashCode())
-    val dir = File(appContext.cacheDirectory, "pdf-pages/$pdfKey")
+    val dir = File(cacheRoot(), pdfKey)
     dir.mkdirs()
     return File(dir, "page-$pageIndex-w$widthPx.png")
   }
