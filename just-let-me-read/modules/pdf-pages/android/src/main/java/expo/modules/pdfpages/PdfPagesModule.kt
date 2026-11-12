@@ -13,6 +13,13 @@ import java.io.File
 
 private const val TAG = "PdfPages"
 
+// Content-bounds scan settings.
+private const val BOUNDS_WIDTH_PX = 300
+// A pixel is ink when any color channel is darker than this (0 = black, 255 = white).
+// Catches light gray text and colored figures, and ignores near-white paper tints.
+private const val INK_THRESHOLD = 200
+private const val MIN_INK_PIXELS = 2
+
 class PdfPagesModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("PdfPages")
@@ -47,9 +54,60 @@ class PdfPagesModule : Module() {
       }
       Uri.fromFile(output).toString()
     }
+
+    // The box around everything printed on a page (text, images, page numbers), as fractions
+    // of the page's width and height (0 to 1). Returns null for a blank page.
+    AsyncFunction("getContentBounds") { fileUri: String, pageIndex: Int ->
+      openRenderer(fileUri).use { renderer ->
+        openPage(renderer, pageIndex).use { page -> findContentBounds(page) }
+      }
+    }
   }
 
   private val renderLock = Any()
+
+  // Draws the page small and scans for ink. A small bitmap is fast to scan (300 x ~450 pixels)
+  // and still precise to about 0.3% of the page width, well under one character.
+  private fun findContentBounds(page: PdfRenderer.Page): Map<String, Double>? {
+    val widthPx = BOUNDS_WIDTH_PX
+    val heightPx = Math.round(widthPx.toDouble() * page.height / page.width).toInt()
+    val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+    val pixels = IntArray(widthPx * heightPx)
+    try {
+      bitmap.eraseColor(Color.WHITE)
+      page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+      bitmap.getPixels(pixels, 0, widthPx, 0, 0, widthPx, heightPx)
+    } finally {
+      bitmap.recycle()
+    }
+
+    // Count ink pixels per column and per row.
+    val inkPerColumn = IntArray(widthPx)
+    val inkPerRow = IntArray(heightPx)
+    for (y in 0 until heightPx) {
+      for (x in 0 until widthPx) {
+        val pixel = pixels[y * widthPx + x]
+        if (minOf(Color.red(pixel), Color.green(pixel), Color.blue(pixel)) < INK_THRESHOLD) {
+          inkPerColumn[x]++
+          inkPerRow[y]++
+        }
+      }
+    }
+
+    // A column or row needs a few ink pixels to count. One stray speck of scan noise
+    // near the edge would otherwise stretch the box to the edge.
+    val left = inkPerColumn.indexOfFirst { it >= MIN_INK_PIXELS }
+    if (left == -1) return null
+    val right = inkPerColumn.indexOfLast { it >= MIN_INK_PIXELS } + 1
+    val top = inkPerRow.indexOfFirst { it >= MIN_INK_PIXELS }
+    val bottom = inkPerRow.indexOfLast { it >= MIN_INK_PIXELS } + 1
+    return mapOf(
+      "left" to left.toDouble() / widthPx,
+      "top" to top.toDouble() / heightPx,
+      "right" to right.toDouble() / widthPx,
+      "bottom" to bottom.toDouble() / heightPx,
+    )
+  }
 
   private fun renderPageToFile(fileUri: String, pageIndex: Int, widthPx: Int, output: File) {
     val startedAt = SystemClock.elapsedRealtime()
