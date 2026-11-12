@@ -33,8 +33,8 @@ Open one PDF bundled with the app on the Android tablet. Read the PDF comfortabl
 - [x] Decide where the test PDF lives in the app (Q5: bundled asset).
 - [x] Install a JDK and the Android SDK on the Mac.
 - [x] Create a tablet emulator.
-- [ ] Get a development build running on the emulator (`npx expo run:android`).
-- [ ] Bundle the test PDF as an app asset.
+- [x] Get a development build running on the emulator (`pnpm android`).
+- [x] Bundle the test PDF as an app asset.
 - [ ] Run the development build on the real tablet at milestones (gestures, performance).
 - [ ] Allow landscape orientation. `app.json` currently locks the app to portrait.
 
@@ -85,3 +85,4 @@ Open one PDF bundled with the app on the Android tablet. Read the PDF comfortabl
   - Android Studio through Homebrew (`android-studio` cask). Not opened yet.
   - SDK at `~/Library/Android/sdk`: Platform 36 and its sources, Build-Tools 36.0.0, platform-tools, emulator, cmdline-tools, and the Android 36 Play Store arm64 system image. `ANDROID_HOME` and PATH lines added to `~/.zshrc`.
   - Emulator `jlmr_tablet`: Pixel Tablet profile, Android 16, 2560×1600. Start it with `emulator -avd jlmr_tablet`.
+- 2026-11-12: Test PDF copied to `assets/books/test-book.pdf` (git-ignored). Added `expo-asset` and `expo-file-system` as direct dependencies, because pnpm blocks imports of packages that `package.json` does not list. `src/app/index.tsx` copies the PDF to the cache folder with `Asset.downloadAsync()` and shows the file path and size. `expo install` added the `expo-asset` config plugin to `app.json`, so this step needs a rebuild. `expo lint` set up ESLint on its first run (`eslint`, `eslint-config-expo`, `eslint.config.js`). Waiting on a check in the emulator.

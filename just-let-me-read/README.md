@@ -1,56 +1,79 @@
-# Welcome to your Expo app 👋
+# just-let-me-read app
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Expo (SDK 58) / React Native app for jlmr. Version 1 targets Android only. See [PROJECT.md](../PROJECT.md) for scope and decisions.
 
-## Get started
+The app runs as a **development build**. Expo Go does not work, because the app ships its own native (Kotlin) code.
 
-1. Install dependencies
+## Setup from scratch (macOS)
+
+Steps follow the Expo guide for a local Android development build: https://docs.expo.dev/get-started/set-up-your-environment/?platform=android&device=simulated&mode=development-build&buildEnv=local
+
+1. Install Node 22+ and pnpm.
+2. Install the JDK (Azul Zulu 17):
 
    ```bash
-   npm install
+   brew install --cask zulu@17
    ```
 
-2. Start the app
+3. Install Android Studio:
 
    ```bash
-   npx expo start
+   brew install --cask android-studio
    ```
 
-In the output, you'll find options to open the app in a
+4. In Android Studio, open **Settings > Languages & Frameworks > Android SDK** and install:
+   - SDK Platforms: **Android SDK Platform 36** and **Sources for Android 36**.
+   - SDK Tools: **Android SDK Build-Tools**, **Android Emulator**, **Android SDK Platform-Tools**.
+5. Add to `~/.zshrc`, then open a new terminal:
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+   ```bash
+   export JAVA_HOME="/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home"
+   export PATH="$JAVA_HOME/bin:$PATH"
+   export ANDROID_HOME="$HOME/Library/Android/sdk"
+   export PATH="$PATH:$ANDROID_HOME/emulator"
+   export PATH="$PATH:$ANDROID_HOME/platform-tools"
+   ```
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+6. Create a tablet emulator. Use **Device Manager** in Android Studio, or the command line:
 
-## Get a fresh project
+   ```bash
+   $ANDROID_HOME/cmdline-tools/latest/bin/avdmanager create avd \
+     -n jlmr_tablet -d pixel_tablet \
+     -k "system-images;android-36;google_apis_playstore;arm64-v8a"
+   ```
 
-When you're ready, run:
+   The command line route needs the system image first. Install the image through the SDK Manager, or with `sdkmanager "system-images;android-36;google_apis_playstore;arm64-v8a"`.
+
+7. Add the test book. Git ignores PDFs, so copy any PDF to `assets/books/test-book.pdf`. The app does not build without this file.
+
+## Run
+
+From this folder:
 
 ```bash
-npm run reset-project
+pnpm install
+emulator -avd jlmr_tablet &   # or plug in a device with USB debugging on
+pnpm android                  # prebuild, Gradle build, install, start Metro
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+The first `pnpm android` takes several minutes. Later runs reuse the Gradle cache.
 
-### Other setup steps
+| Id | Change | What to run |
+|----|--------|-------------|
+| 1 | TypeScript only | Nothing. Metro reloads the app. |
+| 2 | Kotlin, native dependency, or `app.json` | `pnpm android` again. |
+| 3 | Development build already installed, Metro stopped | `pnpm start` |
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Scripts
 
-## Learn more
+| Id | Script | Does |
+|----|--------|------|
+| 4 | `pnpm android` | `expo run:android`: build and run the development build. |
+| 5 | `pnpm start` | `expo start --tunnel`: start Metro only. |
+| 6 | `pnpm lint` | `expo lint`. |
+| 7 | `pnpm typecheck` | `tsc --noEmit`. |
 
-To learn more about developing your project with Expo, look at the following resources:
+## Notes
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- `android/` and `ios/` are generated by prebuild and ignored by git. Configure native behavior in `app.json` and config plugins, never by editing `android/`.
+- Test PDFs stay out of git (`*.pdf` in the root `.gitignore`).
