@@ -3,12 +3,14 @@ import { File } from "expo-file-system";
 import { useEffect, useState } from "react";
 import { Text, View, StyleSheet } from "react-native";
 
+import PdfPages from "../../modules/pdf-pages";
+
 // Test book for the renderer spike. Git ignores PDFs, so a fresh clone must add this file by hand.
 const TEST_BOOK = require("../../assets/books/test-book.pdf");
 
 type BookFile =
   | { status: "loading" }
-  | { status: "ready"; uri: string; sizeBytes: number | null }
+  | { status: "ready"; uri: string; sizeBytes: number | null; pageCount: number }
   | { status: "error"; message: string };
 
 export default function Index() {
@@ -19,7 +21,7 @@ export default function Index() {
     // asset into the cache folder and fills localUri with that file's path.
     Asset.fromModule(TEST_BOOK)
       .downloadAsync()
-      .then((asset) => {
+      .then(async (asset) => {
         if (!asset.localUri) {
           throw new Error("downloadAsync() finished without a localUri");
         }
@@ -27,6 +29,7 @@ export default function Index() {
           status: "ready",
           uri: asset.localUri,
           sizeBytes: new File(asset.localUri).size,
+          pageCount: await PdfPages.getPageCount(asset.localUri),
         });
       })
       .catch((error: unknown) => {
@@ -45,6 +48,7 @@ export default function Index() {
               ? "Size unknown"
               : `${(bookFile.sizeBytes / 1024 / 1024).toFixed(1)} MB`}
           </Text>
+          <Text>{bookFile.pageCount} pages</Text>
         </>
       )}
       {bookFile.status === "error" && <Text>{bookFile.message}</Text>}

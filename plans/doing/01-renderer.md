@@ -39,8 +39,8 @@ Open one PDF bundled with the app on the Android tablet. Read the PDF comfortabl
 - [ ] Allow landscape orientation. `app.json` currently locks the app to portrait.
 
 ### Native module
-- [ ] Scaffold a local Expo module with `npx create-expo-module@latest --local`.
-- [ ] Kotlin: `getPageCount(path)`.
+- [x] Scaffold a local Expo module: `modules/pdf-pages`, native name `PdfPages`.
+- [x] Kotlin: `getPageCount(path)`. Returns 298 for the test book, which matches macOS Spotlight metadata.
 - [ ] Kotlin: `getPageSize(path, page)`. Returns the page size in PDF points, used for layout before rendering.
 - [ ] Kotlin: `renderPage(path, page, widthPx)`. Returns a cached PNG file URI.
 - [ ] Close each `PdfRenderer.Page` and the `PdfRenderer` after use. Android allows only one open page per renderer at a time.
@@ -85,4 +85,10 @@ Open one PDF bundled with the app on the Android tablet. Read the PDF comfortabl
   - Android Studio through Homebrew (`android-studio` cask). Not opened yet.
   - SDK at `~/Library/Android/sdk`: Platform 36 and its sources, Build-Tools 36.0.0, platform-tools, emulator, cmdline-tools, and the Android 36 Play Store arm64 system image. `ANDROID_HOME` and PATH lines added to `~/.zshrc`.
   - Emulator `jlmr_tablet`: Pixel Tablet profile, Android 16, 2560×1600. Start it with `emulator -avd jlmr_tablet`.
-- 2026-11-12: Test PDF copied to `assets/books/test-book.pdf` (git-ignored). Added `expo-asset` and `expo-file-system` as direct dependencies, because pnpm blocks imports of packages that `package.json` does not list. `src/app/index.tsx` copies the PDF to the cache folder with `Asset.downloadAsync()` and shows the file path and size. `expo install` added the `expo-asset` config plugin to `app.json`, so this step needs a rebuild. `expo lint` set up ESLint on its first run (`eslint`, `eslint-config-expo`, `eslint.config.js`). Waiting on a check in the emulator.
+- 2026-11-12: Test PDF copied to `assets/books/test-book.pdf` (git-ignored). Added `expo-asset` and `expo-file-system` as direct dependencies, because pnpm blocks imports of packages that `package.json` does not list. `src/app/index.tsx` copies the PDF to the cache folder with `Asset.downloadAsync()` and shows the file path and size. `expo install` added the `expo-asset` config plugin to `app.json`, so this step needs a rebuild. `expo lint` set up ESLint on its first run (`eslint`, `eslint-config-expo`, `eslint.config.js`). Checked in the emulator: the screen shows the cache path and 9.4 MB.
+- 2026-11-12: Scaffolded `modules/pdf-pages` with `create-expo-module` 58.0.4 (template 58.0.9), Android only, AsyncFunction example only.
+  - `create-expo-module` 58.0.4 imports `@expo/env` without declaring the package, so the plain `pnpm create expo-module` crashes. Working command: `pnpm --package create-expo-module@58.0.4 --package @expo/env dlx create-expo-module <name> --local ...`.
+  - With `--local`, the path argument is relative to `modules/`. Passing `modules/pdf-pages` created `modules/modules/pdf-pages`. Pass the bare name instead.
+  - Deleted the template's `CHANGELOG.md` and `LICENSE` (Expo's own files). Kept `PdfPagesModule.web.ts` as an empty stub so a web bundle does not break.
+  - `getPageCount(fileUri)` accepts a `file://` URI or a plain path. `PdfRenderer` takes ownership of the file descriptor and closes the descriptor on `close()`. If the constructor throws, our code closes the descriptor itself.
+  - Added `/modules/*/android/build` and `/.gradle` to the app `.gitignore`.
