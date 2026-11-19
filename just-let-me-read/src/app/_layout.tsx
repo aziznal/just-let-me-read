@@ -14,9 +14,10 @@ export default function RootLayout() {
   // No screen reads the database before the migrations finish.
   const database = useAppDbMigrations();
   const userId = schema_user.shape.id.safeParse(session?.user.id).data ?? null;
-  useServerTrackingSync(database.status === "ready" ? userId : null);
-  useBookUploadSync(database.status === "ready" ? userId : null);
-  useBookDownloadSync(database.status === "ready" ? userId : null);
+  const syncUserId = database.status === "ready" ? userId : null;
+  useServerTrackingSync(syncUserId);
+  useBookUploadSync(syncUserId);
+  useBookDownloadSync(syncUserId);
 
   if (database.status === "failed") {
     return (

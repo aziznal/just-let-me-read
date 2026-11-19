@@ -2,6 +2,7 @@ import type { Schema_ListBookSpots } from "@jlmr/shared/modules/library/schemas/
 import { err, ok, tryCatch } from "@jlmr/shared/result";
 
 import type { orpcClient } from "@/integrations/orpc/client";
+import { withTimeout } from "@/lib/with-timeout";
 
 import { constants_bookSpots } from "../constants";
 
@@ -11,14 +12,11 @@ export async function service_bookSpots_list(
   args: { contentHash: Schema_ListBookSpots["contentHash"] },
 ) {
   const [requestError, result] = await tryCatch(() =>
-    Promise.race([
-      ctx.orpc.library.listBookSpots({ contentHash: args.contentHash }),
-      new Promise<never>((_, reject) => {
-        setTimeout(() => reject(new Error("Timed out")), constants_bookSpots.REQUEST_TIMEOUT_MS);
-      }),
-    ]),
+    withTimeout(constants_bookSpots.REQUEST_TIMEOUT_MS, (signal) =>
+      ctx.orpc.library.listBookSpots({ contentHash: args.contentHash }, { signal }),
+    ),
   );
-  // A timeout lands here too. The caller treats both the same: open at this device's spot.
+  // A timeout lands here too.
   if (requestError) return err({ reason: "book-spots/list/request-failed" });
   const [listError, data] = result;
   if (listError) return err({ reason: "book-spots/list/rejected" });

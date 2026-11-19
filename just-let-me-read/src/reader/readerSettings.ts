@@ -12,12 +12,11 @@ export type ReaderSettings = {
 
 const DEFAULT_SETTINGS: ReaderSettings = { axisMode: "auto", darkMode: false };
 
-// A function rather than a module constant, for the same reason as in src/modules/library/library-files.ts.
-const settingsFile = () => new File(Paths.document, "settings/reader.json");
+const settingsFile = new File(Paths.document, "settings/reader.json");
 
 /** The saved settings. A setting missing from the file takes its default. */
 export async function loadReaderSettings(): Promise<ReaderSettings> {
-  const file = settingsFile();
+  const file = settingsFile;
   if (!file.exists) return DEFAULT_SETTINGS;
   return {
     ...DEFAULT_SETTINGS,
@@ -32,7 +31,7 @@ export function saveReaderSettings(settings: ReaderSettings): Promise<void> {
   saving = saving
     .catch(() => {})
     .then(async () => {
-      const file = settingsFile();
+      const file = settingsFile;
       if (!file.exists) file.create({ intermediates: true });
       await file.write(JSON.stringify(settings));
     });

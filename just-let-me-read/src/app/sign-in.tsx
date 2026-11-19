@@ -4,8 +4,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { authClient } from "@/integrations/better-auth/client";
 
-// One screen for both signing in and creating an account. The root layout leaves this screen as
-// soon as a session exists.
+// One screen for both signing in and creating an account.
 export default function SignIn() {
   const [isSignUp, setIsSignUp] = useState(false);
   const [name, setName] = useState("");

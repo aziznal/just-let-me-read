@@ -6,14 +6,6 @@ import type { Schema_ReadingLocation } from "@jlmr/shared/modules/reader/schemas
 
 import { constants_jumpGuard } from "./constants";
 
-// The jump guard keeps a fumbled scrub from becoming the reader's spot (LS5). It is plain logic,
-// like the session tracker: every function takes the state and an event, and returns the next
-// state plus the location to commit, if any. Committing means saving the location locally and
-// feeding it to the session tracker. Until a big jump is committed, the old spot stays saved.
-//
-// A settle more than JUMP_PAGES from the spot is a big jump. The jump commits once CONFIRM_MS has
-// passed since it, and is dropped when the reader settles back within JUMP_PAGES of the spot.
-
 export type JumpGuardState = {
   /** The last committed location. */
   spot: Schema_ReadingLocation;
@@ -23,12 +15,10 @@ export type JumpGuardState = {
 
 type JumpGuardStep = { state: JumpGuardState; commit: Schema_ReadingLocation | null };
 
-/** The book opened at `spot`. */
 export function jumpGuard_open(spot: Schema_ReadingLocation): JumpGuardState {
   return { spot, pending: null };
 }
 
-/** The reader settled at `location`. */
 export function jumpGuard_settle(
   state: JumpGuardState,
   args: { location: Schema_ReadingLocation; at: Schema_JlmrDate_IsoInstant },

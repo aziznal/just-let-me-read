@@ -17,13 +17,17 @@ export const schema_book = z.object({
 });
 export type Schema_Book = z.infer<typeof schema_book>;
 
-export const schema_listBookSpots = schema_book.pick({ contentHash: true });
-export type Schema_ListBookSpots = z.infer<typeof schema_listBookSpots>;
-
-export const schema_startUpload = schema_book.extend({
+/** A book whose PDF is in storage, with the PDF's size. */
+export const schema_storedBook = schema_book.extend({
   /** The PDF's size in bytes. */
   fileSize: z.int().positive().max(constants_bookFile.MAX_BYTES),
 });
+export type Schema_StoredBook = z.infer<typeof schema_storedBook>;
+
+export const schema_listBookSpots = schema_book.pick({ contentHash: true });
+export type Schema_ListBookSpots = z.infer<typeof schema_listBookSpots>;
+
+export const schema_startUpload = schema_storedBook;
 export type Schema_StartUpload = z.infer<typeof schema_startUpload>;
 
 export const schema_finishUpload = schema_book.pick({ contentHash: true });

@@ -1,11 +1,9 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { BookDownloaderState } from "../modules/library/book-downloader";
+import { BookDownloaderStatuses } from "../modules/library/types/book-downloader-status";
 
 import { formatMegabytes } from "./format-megabytes";
-
-// A quiet strip at the top of the library while books from the user's other devices download, or
-// while the downloader waits for a yes on mobile data (card 03 U5). Nothing shows when idle.
 
 type DownloadBannerProps = {
   state: BookDownloaderState;
@@ -15,9 +13,9 @@ type DownloadBannerProps = {
 
 export function DownloadBanner({ state, onDownload, onNotNow }: DownloadBannerProps) {
   switch (state.status) {
-    case "idle":
+    case BookDownloaderStatuses.Idle:
       return null;
-    case "downloading":
+    case BookDownloaderStatuses.Downloading:
       return (
         <View style={styles.banner}>
           <ActivityIndicator size="small" color="#737373" />
@@ -26,7 +24,7 @@ export function DownloadBanner({ state, onDownload, onNotNow }: DownloadBannerPr
           </Text>
         </View>
       );
-    case "asking":
+    case BookDownloaderStatuses.Asking:
       return (
         <View style={styles.banner}>
           <Text style={styles.text}>

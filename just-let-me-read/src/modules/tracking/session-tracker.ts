@@ -7,14 +7,6 @@ import type { Schema_ReadingSession } from "@jlmr/shared/modules/reading-session
 
 import { constants_sessionTracker } from "./constants";
 
-// The session tracker turns reader events for one open book into reading sessions. It is plain
-// logic: every function takes the tracker state and an event, and returns the next state. The
-// caller owns the clock, the ids and the files.
-//
-// A session starts at the first settle after the book opens or the app returns to the
-// foreground, grows on every settle after that, and ends when the app goes to the background,
-// the book closes, or two settles are further apart than the idle limit.
-
 export type SessionTrackerState = {
   /** Where the reader is now. A new session starts here. */
   spot: Schema_ReadingLocation;
@@ -32,10 +24,7 @@ export function sessionTracker_resume(args: {
   return { spot: args.spot, resumedAt: args.at, session: null };
 }
 
-/**
- * The reader settled at `spot`. Returns the next state. The state's session is the one to save,
- * because every settle changes it.
- */
+/** The returned state's session is the one to save, because every settle changes it. */
 export function sessionTracker_settle(
   state: SessionTrackerState,
   args: {

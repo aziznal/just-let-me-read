@@ -9,7 +9,7 @@ import { table_bookUpload, table_libraryBook } from "../db";
 /** The books whose PDF the server has not confirmed for the user, oldest first. */
 export async function service_bookUpload_listPending(
   ctx: { db: DatabaseClient },
-  args: { userId: Schema_User["id"]; limit: number },
+  args: { userId: Schema_User["id"] },
 ) {
   const [loadError, rows] = await tryCatch(() =>
     ctx.db
@@ -20,8 +20,7 @@ export async function service_bookUpload_listPending(
         and(eq(table_bookUpload.bookId, table_libraryBook.id), eq(table_bookUpload.userId, args.userId)),
       )
       .where(isNull(table_bookUpload.bookId))
-      .orderBy(asc(table_libraryBook.addedAt))
-      .limit(args.limit),
+      .orderBy(asc(table_libraryBook.addedAt)),
   );
   if (loadError) return err({ reason: "book-upload/list-pending/load-failed" });
 

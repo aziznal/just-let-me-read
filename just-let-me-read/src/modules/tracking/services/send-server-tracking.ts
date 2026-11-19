@@ -12,8 +12,7 @@ import { service_serverTracking_listUnsent } from "./list-server-tracking";
 
 /**
  * Sends every unsent session to the server, one batch at a time, and deletes each batch the
- * server accepts. Returns how many sessions went out. A failure stops the send, and the unsent
- * rows wait for the next one.
+ * server accepts. A failure stops the send, and the unsent rows wait for the next one.
  */
 export async function service_serverTracking_send(
   ctx: { db: DatabaseClient; orpc: typeof orpcClient },
@@ -31,7 +30,6 @@ export async function service_serverTracking_send(
   const [registerError] = registerResult;
   if (registerError) return err({ reason: "server-tracking/send/register-rejected" });
 
-  let sent = 0;
   for (;;) {
     const [listError, unsent] = await service_serverTracking_listUnsent(ctx, args);
     if (listError) return err(listError);
@@ -47,9 +45,8 @@ export async function service_serverTracking_send(
     const [deleteError] = await service_serverTracking_deleteSent(ctx, { userId: args.userId, sessions: unsent.sessions });
     if (deleteError) return err(deleteError);
 
-    sent += unsent.sessions.length;
     if (unsent.sessions.length < constants_readingSessionSync.MAX_BATCH) break;
   }
 
-  return ok({ sent });
+  return ok(undefined);
 }

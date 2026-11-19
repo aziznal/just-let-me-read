@@ -29,6 +29,8 @@ A module contains only the folders it needs, drawn from this vocabulary:
 - `client-fn.ts`: client query and mutation options as `clientFn_x`, wrapping the oRPC client.
 - `store.ts`: client state, when the feature needs some.
 - `constants.ts`: the module's `constants_x` objects.
+- `<concern>.ts` at the module root: plain logic for one concern, with no I/O, such as `jump-guard.ts` or `session-tracker.ts`. A service or a hook calls the logic and does the I/O.
+- `<runner>.ts` at the module root: a background job that keeps state in the module and runs one job at a time, such as `book-downloader.ts` or `book-upload-sender.ts`. Each trigger in the app asks the runner for a run. A screen reads the runner's state through `useSyncExternalStore`.
 
 ### Import paths
 
@@ -93,6 +95,7 @@ Identifiers that recur across the codebase carry a prefix. Typing the prefix in 
 | N13 | `jlmrDate_x` | Date helpers and date column builders in `lib/date-and-time/`. |
 | N14 | `jlmrLog_x` | Logger functions in `lib/logger/`, such as `jlmrLogError`. |
 | N15 | `JlmrIcon<Name>` | Icon components in `lib/design-tokens/icons/`. |
+| N16 | `<fileName>_x` | Functions exported from a module-root `<concern>.ts` or `<runner>.ts`, prefixed with the file name in camelCase: `jump-guard.ts` exports `jumpGuard_check`, and `book-downloader.ts` exports `bookDownloader_request`. |
 
 ### Don't invent a pattern
 
@@ -168,7 +171,7 @@ Every port comes from an env file (PROJECT.md D13). Code, compose files, `packag
 
 ## Design tokens
 
-Screens take every color, text size, icon size, control size, touch area, layer and duration from `lib/design-tokens/`. The rules below come from the udao `globals.css` and its `lib/css/` files, translated to React Native. The web app gets a full design system later, in card [05-web-app](./plans/todo/05-web-app.md). Until then, no effort goes into web styling.
+Screens take every color, text size, icon size, control size, touch area, layer and duration from `lib/design-tokens/`. The rules below come from the udao `globals.css` and its `lib/css/` files, translated to React Native. The web app gets a full design system later, in card [05-web-app](./plans/doing/05-web-app.md). Until then, no effort goes into web styling.
 
 | Id | Token | Rule |
 |----|-------|------|

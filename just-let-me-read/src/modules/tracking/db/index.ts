@@ -5,12 +5,13 @@ import type { Schema_ReadingSession } from "@jlmr/shared/modules/reading-session
 import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import { table_libraryBook } from "../../library/db";
+import type { Schema_LibraryBook } from "../../library/schemas/library-book";
 
 // Local tracking is this device's spot in each book. The reader opens at this spot, even
 // offline. Local tracking never goes to the server.
 export const table_localTracking = sqliteTable("local_tracking", {
   bookId: text("book_id")
-    .$type<(typeof table_libraryBook.$inferSelect)["id"]>()
+    .$type<Schema_LibraryBook["id"]>()
     .primaryKey()
     .references(() => table_libraryBook.id, { onDelete: "cascade" }),
   location: text("location", { mode: "json" }).$type<Schema_ReadingLocation>().notNull(),
@@ -27,7 +28,7 @@ export const table_serverTracking = sqliteTable(
     id: text("id").$type<Schema_ReadingSession["id"]>().notNull(),
     // No cascade: a book with unsent sessions stays until the sessions are sent.
     bookId: text("book_id")
-      .$type<(typeof table_libraryBook.$inferSelect)["id"]>()
+      .$type<Schema_LibraryBook["id"]>()
       .notNull()
       .references(() => table_libraryBook.id),
     startLocation: text("start_location", { mode: "json" }).$type<Schema_ReadingLocation>().notNull(),

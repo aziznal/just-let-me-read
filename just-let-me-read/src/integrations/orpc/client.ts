@@ -1,7 +1,6 @@
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { RouterClient } from "@orpc/server";
-// A type-only import, so no server code reaches the phone bundle (PROJECT.md D11).
 import type { Router } from "server/router";
 
 import { authClient } from "@/integrations/better-auth/client";

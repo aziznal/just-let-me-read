@@ -6,10 +6,6 @@ import { orpcClient } from "@/integrations/orpc/client";
 import { constants_serverTrackingSender } from "./constants";
 import { service_serverTracking_send } from "./services/send-server-tracking";
 
-// Every trigger in the app asks for a send here, so only one send runs at a time. A request that
-// arrives during a send makes the send run once more when it finishes, so a session saved
-// mid-send still goes out. A failed send does not repeat. The next trigger tries again.
-
 let running: Promise<boolean> | null = null;
 let requestedAgain = false;
 let lastStartedAt = 0;
@@ -18,7 +14,7 @@ export function serverTrackingSender_request(userId: Schema_User["id"]) {
   void serverTrackingSender_requestAndWait(userId);
 }
 
-/** Asks for a send and resolves once the send ends: true when every session went out. */
+/** Resolves with true when every session in the send went out. */
 export function serverTrackingSender_requestAndWait(userId: Schema_User["id"]) {
   if (running) {
     requestedAgain = true;

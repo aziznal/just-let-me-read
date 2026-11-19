@@ -91,6 +91,8 @@ The phone reaches the Mac only through `adb reverse`. Metro normally puts the Ma
 
 The phone drops the `adb reverse` ports when wireless debugging disconnects, for example after a long screen lock. Repeat steps 2 and 4.
 
+For a release build on the phone, run `pnpm android:release --device <phone id>` instead of step 3, then step 4. A release build needs no Metro, so skip steps 5 and 6. The release build still reaches the server and MinIO through `adb reverse`.
+
 A development build installed before Metro moved to `JLMR_METRO_PORT` still looks for Metro on the old port. Run `pnpm android` once, or enter the new URL in the development build's launcher.
 
 ## Scripts

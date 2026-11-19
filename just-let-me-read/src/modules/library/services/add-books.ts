@@ -16,10 +16,10 @@ import { service_library_load } from "./load-library";
 
 /**
  * Moves picked PDFs into the library and returns the whole library. A PDF whose bytes the library
- * already holds is skipped, and its title is returned so the screen can say so (card 03 U8).
+ * already holds is skipped, and its title comes back in `skipped`.
  */
 export async function service_library_addBooks(ctx: { db: DatabaseClient }, args: { assets: DocumentPickerAsset[] }) {
-  const folder = pdfsFolder();
+  const folder = pdfsFolder;
   const [folderError] = tryCatchSync(() => folder.create({ idempotent: true, intermediates: true }));
   if (folderError) return err({ reason: "library/add-books/folder-create-failed" });
 
@@ -28,7 +28,6 @@ export async function service_library_addBooks(ctx: { db: DatabaseClient }, args
     const title = asset.name.replace(/\.pdf$/i, "");
     const picked = new File(asset.uri);
 
-    // Hashing the picked copy first lets a duplicate be dropped before anything moves.
     const [hashError, digest] = await tryCatch(() => picked.digest("SHA-256"));
     if (hashError) return err({ reason: "library/add-books/hash-failed" });
 
@@ -55,8 +54,7 @@ export async function service_library_addBooks(ctx: { db: DatabaseClient }, args
     const id = libraryBook_newId();
     const pdf = new File(folder, `${id}.pdf`);
 
-    // The picker already copied the file into the cache folder. Moving that copy, rather than
-    // copying it again, keeps one copy of the PDF on the device.
+    // Moves the picker's cache copy, so the device keeps one copy of the PDF.
     const [moveError] = await tryCatch(() => picked.move(pdf));
     if (moveError) return err({ reason: "library/add-books/move-failed" });
 

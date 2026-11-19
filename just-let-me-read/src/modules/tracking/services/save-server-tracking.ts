@@ -12,14 +12,17 @@ export async function service_serverTracking_save(
   ctx: { db: DatabaseClient },
   args: { userId: Schema_User["id"]; bookId: Schema_LibraryBook["id"]; session: Schema_ReadingSession },
 ) {
-  const { session } = args;
   const [saveError] = await tryCatch(() =>
     ctx.db
       .insert(table_serverTracking)
-      .values({ userId: args.userId, bookId: args.bookId, ...session })
+      .values({ userId: args.userId, bookId: args.bookId, ...args.session })
       .onConflictDoUpdate({
         target: [table_serverTracking.userId, table_serverTracking.id],
-        set: { endLocation: session.endLocation, furthestPage: session.furthestPage, endedAt: session.endedAt },
+        set: {
+          endLocation: args.session.endLocation,
+          furthestPage: args.session.furthestPage,
+          endedAt: args.session.endedAt,
+        },
       }),
   );
   if (saveError) return err({ reason: "server-tracking/save/upsert-failed" });

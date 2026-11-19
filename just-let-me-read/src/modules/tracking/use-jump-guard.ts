@@ -4,14 +4,13 @@ import { useEffect, useRef, useState } from "react";
 
 import type { Schema_LibraryBook } from "../library/schemas/library-book";
 
-import { constants_jumpGuard } from "./constants";
+import { constants_jumpGuard, constants_openingSpot } from "./constants";
 import { type JumpGuardState, jumpGuard_open, jumpGuard_settle, jumpGuard_tick } from "./jump-guard";
-import { firstPageSpot } from "./use-reading-session-tracking";
 
 /**
  * Holds back big jumps (LS5). Returns the function to call on every settle, the function to call
- * before a move the reader chose, and the spot to go back to while a jump is pending. `onCommit` runs for each location that becomes the reader's
- * spot. Pass a null book while the book is loading.
+ * before a move the reader chose, and the spot to go back to while a jump is pending. `onCommit`
+ * runs for each location that becomes the reader's spot. Pass a null book while the book is loading.
  */
 export function useJumpGuard(
   book: { id: Schema_LibraryBook["id"]; location: Schema_ReadingLocation | null } | null,
@@ -28,7 +27,7 @@ export function useJumpGuard(
   const bookId = book?.id ?? null;
   useEffect(() => {
     if (book === null) return;
-    guard.current = jumpGuard_open(book.location ?? firstPageSpot);
+    guard.current = jumpGuard_open(book.location ?? constants_openingSpot.FIRST_PAGE);
     return () => {
       guard.current = null;
       setBackTo(null);
@@ -58,7 +57,8 @@ export function useJumpGuard(
     apply(jumpGuard_settle(guard.current, { location, at: jlmrDate_isoInstantNow() }));
   }
 
-  /** The reader is about to go to `location` on purpose, such as a "Back to" tap. The guard takes it as the spot, so the move is no jump. */
+  // The reader is about to go to `location` on purpose, such as a "Back to" tap. The guard takes
+  // the location as the spot, so the move is no jump.
   function expect(location: Schema_ReadingLocation) {
     if (guard.current === null) return;
     apply({ state: jumpGuard_open(location), commit: null });

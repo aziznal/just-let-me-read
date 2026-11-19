@@ -5,8 +5,6 @@ import { AppState } from "react-native";
 
 import { serverTrackingSender_request } from "./server-tracking-sender";
 
-// Sends the unsent sessions when the user signs in or the app starts signed in, when the app goes
-// to the background, and when the network comes back.
 // Docs: https://reactnative.dev/docs/appstate
 // Docs: https://docs.expo.dev/versions/v58.0.0/sdk/network/
 export function useServerTrackingSync(userId: Schema_User["id"] | null) {

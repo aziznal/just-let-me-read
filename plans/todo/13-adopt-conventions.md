@@ -11,6 +11,7 @@
 Each item is its own small step.
 
 - [ ] Move `src/library/` to `src/modules/library/` and `src/reader/` to `src/modules/reader/`. Route files stay in `src/app/`.
+- [ ] Move the hooks at the module roots (`use-book-download-sync.ts`, `use-book-upload-sync.ts`, `use-jump-guard.ts`, `use-reading-session-tracking.ts`, `use-server-tracking-sync.ts`) into each module's `hooks/` folder, or into the one screen that reads each hook.
 - [ ] Turn `AxisMode` into the enum pattern in `src/modules/reader/types/axis-mode.ts` (`enum-creation` skill).
 - [ ] Move floating constants, such as the zoom limits and `SETTLE_MS`, onto `constants_x` objects.
 - [ ] Turn the library and settings file operations (`loadLibrary`, `addBooks`, `loadLocation`, `saveLocation`, `loadReaderSettings`, `saveReaderSettings`) into `service_x` functions that return a `Result`.

@@ -1,10 +1,6 @@
 import { useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-// A one-line notice above the library list, for news that needs no answer, such as "already in
-// your library" (card 03 U8). The notice hides itself after a few seconds, like an Android
-// snackbar, and "OK" hides it at once.
-
 const VISIBLE_MS = 6000;
 
 type LibraryNoticeProps = {

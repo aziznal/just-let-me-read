@@ -4,9 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import { bookDownloader_request, bookDownloader_snapshot, bookDownloader_subscribe } from "./book-downloader";
 
-// Looks for books to download when the user signs in or the app starts signed in, and whenever the
-// network changes, so joining Wi-Fi starts the waiting downloads. The library screen also asks on
-// every visit.
+// Any network change asks too, so joining Wi-Fi starts the waiting downloads.
 // Docs: https://docs.expo.dev/versions/v58.0.0/sdk/network/
 export function useBookDownloadSync(userId: Schema_User["id"] | null) {
   useEffect(() => {
@@ -22,7 +20,6 @@ export function useBookDownloadSync(userId: Schema_User["id"] | null) {
   }, [userId]);
 }
 
-/** The downloader's state, for the library screen. */
 export function useBookDownloader() {
   return useSyncExternalStore(bookDownloader_subscribe, bookDownloader_snapshot);
 }

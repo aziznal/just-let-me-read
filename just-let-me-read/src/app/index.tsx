@@ -16,10 +16,9 @@ import {
   type MissingBook,
 } from "@/modules/library/book-downloader";
 import { bookUploadSender_request } from "@/modules/library/book-upload-sender";
-import {
-  type BookSyncState,
-  service_bookSync_listStates,
-} from "@/modules/library/services/list-book-sync-states";
+import { service_bookSync_listStates } from "@/modules/library/services/list-book-sync-states";
+import { type BookSyncState, BookSyncStates } from "@/modules/library/types/book-sync-state";
+import { type SyncNowOutcome, SyncNowOutcomes } from "@/modules/library/types/sync-now-outcome";
 import { useBookDownloader } from "@/modules/library/use-book-download-sync";
 import { useBookUploads } from "@/modules/library/use-book-upload-sync";
 import { lastRead_pick } from "@/modules/tracking/last-read";
@@ -29,19 +28,16 @@ import { service_localTracking_getLastRead } from "@/modules/tracking/services/g
 import { type Schema_User, schema_user } from "@jlmr/shared/modules/auth/schemas/user";
 import { type ErrValue, exhaustiveGuard } from "@jlmr/shared/result";
 
-import { ServerStatus } from "../health/ServerStatus";
 import { BookRow } from "../library/BookRow";
 import { ContinueReadingRow } from "../library/ContinueReadingRow";
 import { DownloadBanner } from "../library/DownloadBanner";
 import { LibraryNotice } from "../library/LibraryNotice";
 import { formatMegabytes } from "../library/format-megabytes";
-import { type SyncNowOutcome, useSyncNow } from "../library/use-sync-now";
+import { useSyncNow } from "../library/use-sync-now";
 import type { Schema_LibraryBook } from "../modules/library/schemas/library-book";
 import { service_library_addBooks } from "../modules/library/services/add-books";
 import { service_library_load } from "../modules/library/services/load-library";
 
-// The first screen: every book on the device. The + button adds PDFs from the device's
-// storage through Android's file picker. A temporary way in, until upload and sync exist.
 export default function Library() {
   const insets = useSafeAreaInsets();
   const [books, setBooks] = useState<Schema_LibraryBook[] | null>(null);
@@ -51,7 +47,6 @@ export default function Library() {
   const showSyncOutcome = useCallback((outcome: SyncNowOutcome) => setNotice(syncOutcomeMessage(outcome)), []);
   const [continueReading, setContinueReading] = useState<ReturnType<typeof lastRead_pick>>(null);
   const { data: session } = authClient.useSession();
-  const signedIn = session != null;
   const userId = schema_user.shape.id.safeParse(session?.user.id).data ?? null;
   const downloader = useBookDownloader();
   const uploads = useBookUploads();
@@ -83,7 +78,7 @@ export default function Library() {
         const localLastRead = local?.lastRead ?? null;
         if (!visible) return;
         setContinueReading(lastRead_pick({ local: localLastRead, server: null, books: loaded, deviceId: null }));
-        if (!signedIn) return;
+        if (userId === null) return;
 
         const [deviceError, device] = await service_device_get();
         if (deviceError) {
@@ -103,7 +98,7 @@ export default function Library() {
       return () => {
         visible = false;
       };
-    }, [signedIn, userId]),
+    }, [userId]),
   );
 
   // A downloaded book joins the list as soon as it lands.
@@ -118,7 +113,7 @@ export default function Library() {
     });
   }, [downloader.added]);
 
-  // Each row's sync label (card 03 U7). Reloads when the books change or an upload is confirmed.
+  // Each row's sync label. Reloads when the books change or an upload is confirmed.
   useEffect(() => {
     if (userId === null || books === null) return;
     let current = true;
@@ -138,11 +133,11 @@ export default function Library() {
     if (userId === null) return null;
     if (uploads.current?.bookId === bookId) return `Uploading ${uploads.current.percent}%`;
     switch (syncStates?.userId === userId ? syncStates.states.get(bookId) : undefined) {
-      case "synced":
+      case BookSyncStates.Synced:
         return "Synced";
-      case "device-only":
+      case BookSyncStates.DeviceOnly:
         return "This device only";
-      case "too-large":
+      case BookSyncStates.TooLarge:
         return "Too large to sync";
       case undefined:
         return null;
@@ -204,7 +199,6 @@ export default function Library() {
           ),
         }}
       />
-      <ServerStatus />
       {userId !== null && (
         <DownloadBanner
           state={downloader.state}
@@ -273,11 +267,11 @@ export default function Library() {
 /** Null when the banner already speaks: the mobile-data question is showing. */
 function syncOutcomeMessage(outcome: SyncNowOutcome): string | null {
   switch (outcome) {
-    case "synced":
+    case SyncNowOutcomes.Synced:
       return "Everything is synced.";
-    case "failed":
+    case SyncNowOutcomes.Failed:
       return "Sync did not finish. Check your connection and try again.";
-    case "waiting":
+    case SyncNowOutcomes.Waiting:
       return null;
     default:
       return exhaustiveGuard(outcome);

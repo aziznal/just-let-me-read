@@ -162,7 +162,6 @@ export default function Reader() {
           onDarkModeChange={(darkMode) => changeSettings({ darkMode })}
           onShowDevices={userId === null ? null : () => setShowDevices((shown) => !shown)}
         />
-        {/* The notes and the device list sit over the pages, below the toolbar. */}
         <View style={styles.pages}>
           <PageList
             ref={pageList}

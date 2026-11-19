@@ -7,8 +7,6 @@ import { appDb } from "./drizzle-client";
 
 type AppDbMigrations = { status: "migrating" } | { status: "ready" } | { status: "failed"; message: string };
 
-// Brings the database up to the newest migration. Drizzle's own useMigrations hook types its
-// argument with a journal that drizzle-kit 1.0 no longer writes, so this hook calls migrate.
 export function useAppDbMigrations(): AppDbMigrations {
   const [state, setState] = useState<AppDbMigrations>({ status: "migrating" });
 

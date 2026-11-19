@@ -3,8 +3,6 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { Schema_LibraryBook } from "../modules/library/schemas/library-book";
 
-// The library's "Continue reading" row (LS6). The reader then picks the newest spot itself (LS8).
-
 type ContinueReadingRowProps = {
   book: Schema_LibraryBook;
   page: number;

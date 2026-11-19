@@ -1,6 +1,6 @@
 import { jlmrDate_isoInstantNow } from "@jlmr/shared/date-and-time/iso-instant";
 import type { Schema_User } from "@jlmr/shared/modules/auth/schemas/user";
-import type { Schema_Book } from "@jlmr/shared/modules/library/schemas/book";
+import type { Schema_StoredBook } from "@jlmr/shared/modules/library/schemas/book";
 import { err, ok, tryCatch, tryCatchSync } from "@jlmr/shared/result";
 import { File, Paths } from "expo-file-system";
 
@@ -14,7 +14,7 @@ import { pdfsFolder } from "../library-files";
 import { schema_libraryBook } from "../schemas/library-book";
 
 /**
- * Downloads one book's PDF from storage into the library (card 03 U5). The file lands in the cache
+ * Downloads one book's PDF from storage into the library. The file lands in the cache
  * folder first and moves into the library only after its SHA-256 matches, so a cut-off or damaged
  * download never shows up as a book.
  */
@@ -22,7 +22,7 @@ export async function service_bookDownload_download(
   ctx: { db: DatabaseClient; orpc: typeof orpcClient },
   args: {
     userId: Schema_User["id"];
-    book: Schema_Book & { fileSize: number };
+    book: Schema_StoredBook;
     /** Called as bytes arrive, with the share received so far, from 0 to 1. */
     onProgress: (fraction: number) => void;
   },
@@ -71,7 +71,7 @@ export async function service_bookDownload_download(
     return err({ reason: "book-download/download/hash-mismatch" });
   }
 
-  const folder = pdfsFolder();
+  const folder = pdfsFolder;
   const [moveError] = tryCatchSync(() => {
     folder.create({ idempotent: true, intermediates: true });
     partial.move(new File(folder, `${book.data.id}.pdf`));

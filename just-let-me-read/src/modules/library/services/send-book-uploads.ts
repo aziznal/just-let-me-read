@@ -7,7 +7,6 @@ import { File, UploadType } from "expo-file-system";
 import type { DatabaseClient } from "@/integrations/drizzle/drizzle-client";
 import type { orpcClient } from "@/integrations/orpc/client";
 
-import { constants_bookUploadSender } from "../constants";
 import { table_bookUpload } from "../db";
 import { bookFileUri } from "../library-files";
 import type { Schema_LibraryBook } from "../schemas/library-book";
@@ -15,9 +14,9 @@ import type { Schema_LibraryBook } from "../schemas/library-book";
 import { service_bookUpload_listPending } from "./list-pending-book-uploads";
 
 /**
- * Uploads the PDFs the server lacks, one book at a time (card 03 U4). Per book: `startUpload`, a
- * PUT straight to storage when the server needs the file, `finishUpload`, then a `book_upload` row.
- * A failure stops the run, and the book waits for the next one. Returns how many books it confirmed.
+ * Uploads the PDFs the server lacks, one book at a time. Per book: `startUpload`, a PUT straight
+ * to storage when the server needs the file, `finishUpload`, then a `book_upload` row. A failure
+ * stops the run, and the book waits for the next one.
  */
 export async function service_bookUpload_send(
   ctx: { db: DatabaseClient; orpc: typeof orpcClient },
@@ -25,17 +24,12 @@ export async function service_bookUpload_send(
     userId: Schema_User["id"];
     /** Called as the PUT sends bytes, with the share sent so far, from 0 to 1. */
     onProgress: (bookId: Schema_LibraryBook["id"], fraction: number) => void;
-    /** Called once the book's row is written. */
     onConfirmed: (bookId: Schema_LibraryBook["id"]) => void;
   },
 ) {
-  const [pendingError, pending] = await service_bookUpload_listPending(ctx, {
-    userId: args.userId,
-    limit: constants_bookUploadSender.MAX_BOOKS_PER_RUN,
-  });
+  const [pendingError, pending] = await service_bookUpload_listPending(ctx, { userId: args.userId });
   if (pendingError) return err({ reason: "book-upload/send/list-failed" });
 
-  let confirmed = 0;
   for (const book of pending) {
     const pdf = new File(bookFileUri(book.id));
     const [sizeError, fileSize] = tryCatchSync(() => pdf.size);
@@ -88,9 +82,8 @@ export async function service_bookUpload_send(
         .onConflictDoNothing(),
     );
     if (insertError) return err({ reason: "book-upload/send/insert-failed" });
-    confirmed += 1;
     args.onConfirmed(book.id);
   }
 
-  return ok({ confirmed, more: pending.length === constants_bookUploadSender.MAX_BOOKS_PER_RUN });
+  return ok(undefined);
 }

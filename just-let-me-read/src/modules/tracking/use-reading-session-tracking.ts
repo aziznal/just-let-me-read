@@ -10,6 +10,7 @@ import { appDb } from "@/integrations/drizzle/drizzle-client";
 
 import type { Schema_LibraryBook } from "../library/schemas/library-book";
 
+import { constants_openingSpot } from "./constants";
 import { serverTrackingSender_request, serverTrackingSender_requestThrottled } from "./server-tracking-sender";
 import { service_serverTracking_save } from "./services/save-server-tracking";
 import {
@@ -18,11 +19,6 @@ import {
   sessionTracker_resume,
   sessionTracker_settle,
 } from "./session-tracker";
-
-// Where PageList opens a book that has no saved spot.
-export const firstPageSpot: Schema_ReadingLocation = { page: 0, pageY: 0, zoom: 1, centerX: 0.5 };
-
-const newSessionId = () => schema_readingSession.shape.id.parse(Crypto.randomUUID());
 
 /**
  * Turns the open book's settles into reading sessions and saves each change to server tracking.
@@ -34,14 +30,13 @@ export function useReadingSessionTracking(
 ) {
   const tracker = useRef<SessionTrackerState | null>(null);
   const bookId = book?.id ?? null;
-  const openedAt = book?.location ?? firstPageSpot;
+  const openingSpot = book?.location ?? constants_openingSpot.FIRST_PAGE;
 
   useEffect(() => {
     if (!bookId || !userId) return;
 
-    tracker.current = sessionTracker_resume({ spot: openedAt, at: jlmrDate_isoInstantNow() });
+    tracker.current = sessionTracker_resume({ spot: openingSpot, at: jlmrDate_isoInstantNow() });
 
-    // The app-wide sync sends on background. The session only has to end here.
     const appState = AppState.addEventListener("change", (state) => {
       const current = tracker.current;
       if (!current) return;
@@ -62,7 +57,11 @@ export function useReadingSessionTracking(
     const current = tracker.current;
     if (!current || !bookId || !userId) return;
 
-    const next = sessionTracker_settle(current, { spot, at: jlmrDate_isoInstantNow(), newId: newSessionId });
+    const next = sessionTracker_settle(current, {
+      spot,
+      at: jlmrDate_isoInstantNow(),
+      newId: () => schema_readingSession.shape.id.parse(Crypto.randomUUID()),
+    });
     tracker.current = next;
 
     service_serverTracking_save({ db: appDb() }, { userId, bookId, session: next.session }).then(([saveError]) => {

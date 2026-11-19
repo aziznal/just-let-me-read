@@ -1,12 +1,9 @@
 import { Pressable, StyleSheet, Text } from "react-native";
 
-// One library row: the title, a sync label when signed in (card 03 U7), and the page count. A book
-// that is on the server only is dimmed, and a tap downloads it.
-
 type BookRowProps = {
   title: string;
   pageCount: number;
-  /** Null when signed out, or before the state has loaded. */
+  /** Null hides the label. */
   label: string | null;
   dimmed: boolean;
   onPress: () => void;

@@ -3,6 +3,7 @@ import {
   jlmrDate_msBetween,
   type Schema_JlmrDate_IsoInstant,
 } from "@jlmr/shared/date-and-time/iso-instant";
+import type { Schema_Device } from "@jlmr/shared/modules/device/schemas/device";
 import type { Schema_ReadingLocation } from "@jlmr/shared/modules/reader/schemas/reading-location";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -12,10 +13,12 @@ import { service_device_get } from "@/modules/device/services/get-device";
 import type { Schema_LibraryBook } from "@/modules/library/schemas/library-book";
 import { service_bookSpots_list } from "@/modules/tracking/services/list-book-spots";
 
-// Each device's spot in the open book (LS8, I9), in a panel over the right side of the pages.
-// This device comes first, at the page on screen. Tapping another device goes to its spot.
-
-type OtherSpot = { deviceName: string; location: Schema_ReadingLocation; endedAt: Schema_JlmrDate_IsoInstant };
+type OtherSpot = {
+  deviceId: Schema_Device["id"];
+  deviceName: Schema_Device["name"];
+  location: Schema_ReadingLocation;
+  endedAt: Schema_JlmrDate_IsoInstant;
+};
 
 type Spots = { status: "loading" } | { status: "ready"; others: OtherSpot[] } | { status: "error" };
 
@@ -49,7 +52,12 @@ export function BookSpotsPanel({ contentHash, currentPage, onGoToSpot, onClose }
         status: "ready",
         others: result.spots
           .filter((spot) => spot.deviceId !== device.id)
-          .map((spot) => ({ deviceName: spot.deviceName, location: spot.endLocation, endedAt: spot.endedAt })),
+          .map((spot) => ({
+            deviceId: spot.deviceId,
+            deviceName: spot.deviceName,
+            location: spot.endLocation,
+            endedAt: spot.endedAt,
+          })),
       });
     })();
     return () => {
@@ -81,7 +89,7 @@ export function BookSpotsPanel({ contentHash, currentPage, onGoToSpot, onClose }
         {spots.status === "ready" &&
           spots.others.map((spot) => (
             <Pressable
-              key={spot.deviceName + spot.endedAt}
+              key={spot.deviceId}
               onPress={() => onGoToSpot(spot.location)}
               accessibilityRole="button"
               style={styles.row}

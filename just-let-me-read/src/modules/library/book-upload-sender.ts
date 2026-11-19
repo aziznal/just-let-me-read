@@ -6,14 +6,9 @@ import { orpcClient } from "@/integrations/orpc/client";
 import type { Schema_LibraryBook } from "./schemas/library-book";
 import { service_bookUpload_send } from "./services/send-book-uploads";
 
-// Every trigger asks for uploads here, so only one run uploads at a time, like the tracking
-// sender. A request during a run makes the run go once more, so a book added mid-run still goes
-// out. A failed run does not repeat. The next trigger tries again. The library reads the snapshot
-// to label each row (card 03 U7).
-
-/** `current` is the book uploading now. `confirmed` counts the books confirmed since launch. */
 export type BookUploadSnapshot = {
   current: { bookId: Schema_LibraryBook["id"]; percent: number } | null;
+  // Books confirmed since launch.
   confirmed: number;
 };
 
@@ -37,7 +32,7 @@ export function bookUploadSender_request(userId: Schema_User["id"]) {
   void bookUploadSender_requestAndWait(userId);
 }
 
-/** Asks for uploads and resolves once the run ends: true when every upload went through. */
+/** Resolves with true when every upload in the run went through. */
 export function bookUploadSender_requestAndWait(userId: Schema_User["id"]) {
   if (running) {
     requestedAgain = true;
@@ -51,10 +46,9 @@ export function bookUploadSender_requestAndWait(userId: Schema_User["id"]) {
 }
 
 async function sendUntilQuiet(userId: Schema_User["id"]) {
-  let more = false;
   do {
     requestedAgain = false;
-    const [sendError, sent] = await service_bookUpload_send(
+    const [sendError] = await service_bookUpload_send(
       { db: appDb(), orpc: orpcClient },
       {
         userId,
@@ -71,8 +65,7 @@ async function sendUntilQuiet(userId: Schema_User["id"]) {
       console.warn("Uploading books failed", sendError.reason);
       return false;
     }
-    more = sent.more;
-  } while (requestedAgain || more);
+  } while (requestedAgain);
   return true;
 }
 

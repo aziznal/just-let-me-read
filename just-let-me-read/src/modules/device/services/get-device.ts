@@ -22,7 +22,11 @@ export async function service_device_get() {
     return ok(device.data);
   }
 
-  const device = schema_device.safeParse({ id: Crypto.randomUUID(), name: defaultDeviceName() });
+  const name =
+    Device.deviceName?.trim() ||
+    [Device.manufacturer, Device.modelName].filter(Boolean).join(" ") ||
+    constants_deviceStorage.FALLBACK_NAME;
+  const device = schema_device.safeParse({ id: Crypto.randomUUID(), name: name.slice(0, constants_textLength.NAME) });
   if (!device.success) return err({ reason: "device/get/invalid" });
 
   const [saveError] = await tryCatch(() =>
@@ -31,13 +35,4 @@ export async function service_device_get() {
   if (saveError) return err({ reason: "device/get/save-failed" });
 
   return ok(device.data);
-}
-
-// The name set in the device's settings, else the maker and model.
-function defaultDeviceName() {
-  const name =
-    Device.deviceName?.trim() ||
-    [Device.manufacturer, Device.modelName].filter(Boolean).join(" ") ||
-    constants_deviceStorage.FALLBACK_NAME;
-  return name.slice(0, constants_textLength.NAME);
 }
