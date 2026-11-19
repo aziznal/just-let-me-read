@@ -36,7 +36,7 @@ export function rowAt(layout: RowLayout, contentY: number): number {
   let high = layout.offsets.length - 1;
   while (low < high) {
     const middle = Math.ceil((low + high) / 2);
-    if (layout.offsets[middle] <= contentY) low = middle;
+    if ((layout.offsets[middle] ?? Infinity) <= contentY) low = middle;
     else high = middle - 1;
   }
   return low;

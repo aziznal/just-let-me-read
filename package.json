@@ -1,0 +1,19 @@
+{
+  "name": "jlmr",
+  "private": true,
+  "scripts": {
+    "services:up": "docker compose up -d --wait",
+    "services:down": "docker compose --profile server down",
+    "server:container": "docker compose --profile server up -d --build --wait"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^26.13.1",
+      "onFail": "download"
+    }
+  }
+}

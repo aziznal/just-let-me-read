@@ -34,8 +34,10 @@ jlmr stores your PDFs in one place, opens each book where you left off on any de
 | L0 | `/` (repo root) | The git repo. One monorepo for app, server, and web. |
 | L1 | `just-let-me-read/` | Expo / React Native app (Expo SDK 58, Expo Router, `src/app/` routes). |
 | L2 | `plans/` | Kanban board of work. See [plans/README.md](./plans/README.md). |
-| L3 | (future) `server/` | Main logic, storage, and database. |
-| L4 | (future) `web/` | TanStack Start web app. |
+| L3 | `server/` | TanStack Start package: the oRPC API, auth, database and storage now, the web app pages later (D10). |
+| ~~L4~~ | ~~`web/`~~ | Retired. The web app lives in `server/` (D10). |
+| L5 | `shared/` | Runtime-safe code that the app and the server both import (D11). |
+| L6 | `docker-compose.yml` | Postgres, MinIO, and the server's container (D12). |
 
 ## Key decisions
 
@@ -49,9 +51,18 @@ jlmr stores your PDFs in one place, opens each book where you left off on any de
 | D6 | Version 1 is Android only. Web comes last. | The owner reads mostly on an Android tablet. |
 | D7 | The repo is a monorepo managed with plain pnpm workspaces. No Turborepo, Nx, or similar tools. | Two or three packages do not need a build orchestrator. A root `pnpm-workspace.yaml` gets added when the second package (server) arrives. |
 | D8 | Test PDFs stay out of git (`*.pdf` in the root `.gitignore`). | Test books are large and copyrighted. |
-| D9 | The reading location is `{ page, pageY, zoom, centerX }`, all relative to the page: the zero-based page at the top of the screen, how far down that page the screen top sits (0 to 1), the zoom (1 = page width fills the screen width), and the point of the page width at the screen's horizontal center (0 to 1). Type: `src/reader/readingLocation.ts`. Resolves Q3. | Sync moves the location between screens of different widths and orientations. Pixel offsets only mean the right spot on one screen width. A device that prefers its own zoom can ignore `zoom` and `centerX` when it restores. |
+| D9 | The reading location is `{ page, pageY, zoom, centerX }`, all relative to the page: the zero-based page at the top of the screen, how far down that page the screen top sits (0 to 1), the zoom (1 = page width fills the screen width), and the point of the page width at the screen's horizontal center (0 to 1). Schema: `shared/src/modules/reader/schemas/reading-location.ts`. Resolves Q3. | Sync moves the location between screens of different widths and orientations. Pixel offsets only mean the right spot on one screen width. A device that prefers its own zoom can ignore `zoom` and `centerX` when it restores. |
+| D10 | One TanStack Start package, `server/`, serves the oRPC API now and the web app later. | One package for both avoids splitting the server before the web app exists. |
+| D11 | The Expo app imports only the router's type from `server/`. `shared/` holds runtime code both sides run: `result.ts`, the date helpers, the reading location schema. RPC is oRPC, mounted on one TanStack Start server route. | A type-only import puts no server code in the phone bundle. oRPC's client runs in React Native. TanStack Start server functions need the Vite compiler, which Metro lacks. |
+| D12 | Stack: Postgres with Drizzle, MinIO for the PDFs, better-auth, started with docker compose. During development, compose runs Postgres and MinIO, and the server runs on the host with `pnpm dev`. The server's container sits under a compose profile. Hosting is decided later. | Hot reload on the host is fast. The Dockerfile still gets built and run from the start, so hosting later needs no rework. |
+| D13 | Every port comes from an env file. No port is written anywhere else: not in code, compose files, scripts, or docs. jlmr's default ports sit in a range of its own, set in the committed `.env.example`. | Many Docker projects run on the owner's Mac. A port read from env never collides, and a collision is fixed by editing one file. |
+| D14 | Login is email and password through better-auth. Google comes later. Email links are out, and no email is sent. A forgotten password reset is not built for now. | Sending email needs a provider such as Resend, which the owner does not want yet. Without email, the app cannot send verification or reset messages. |
+| D15 | Sign-up is open during development. The `SIGNUP_ENABLED` env flag closes sign-up once the owner's few accounts exist. | Five users need no invite system. |
+| D17 | The server runs as one long-running Node process in a container. jlmr uses no serverless hosting. | Five users need one process. A long-running process keeps one database pool and needs no workarounds for cold starts or per-instance pools. |
+| D18 | jlmr runs on Node 26, the active LTS line. The root `package.json` sets `devEngines.runtime`, so pnpm downloads Node 26 and runs every `pnpm` command on it, whatever Node the shell has. The root `.nvmrc` gives nvm and editors the same version, and `engines.node` rejects an older Node. | Node 26 has the longest support window. Node 24.14 and later accept the `#/` subpath import prefix the server uses, and Node 22 rejects that prefix. |
+| D16 | Sync of the reading location: the newest location wins. When the device that saved the newest location differs from the current device, the app can ask the reader which location to open. | The newest location is right in the common case. A reader switching devices sometimes wants the other device's spot. |
 
 ## Open questions
 
 - ~~Q3. What is the reading location format?~~ Resolved by D9.
-- Q4. Which login method comes first? Candidates: email link or Google. Passkeys come later.
+- ~~Q4. Which login method comes first?~~ Resolved by D14.

@@ -17,9 +17,14 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 
+import type { Schema_ReadingLocation } from "@jlmr/shared/modules/reader/schemas/reading-location";
+
 import type { PageSize } from "../../modules/pdf-pages";
 import { computeRowLayout, PAGE_GAP, rowAt } from "./pageLayout";
-import { locationFromTransform, type ReadingLocation } from "./readingLocation";
+import {
+  locationFromTransform,
+  transformFromLocation,
+} from "./readingLocation";
 import { requestRender, setFocusPage } from "./renderQueue";
 
 // Zoom 1 fits a page to the viewport width. Below 1, pages shrink and sit centered.
@@ -55,6 +60,8 @@ export type PageListHandle = {
    * stays put. `zoomToFit(0, 1)` is zoom 1.
    */
   zoomToFit: (left: number, right: number) => void;
+  /** Shows `location`, with its zoom. */
+  goToLocation: (location: Schema_ReadingLocation) => void;
 };
 
 type PageListProps = {
@@ -69,8 +76,10 @@ type PageListProps = {
   onPageChange: (pageIndex: number) => void;
   /** Called with the zoom once a pinch or preset settles. */
   onZoomChange: (zoom: number) => void;
+  /** Where the pages open. Null opens the first page at zoom 1. */
+  initialLocation: Schema_ReadingLocation | null;
   /** Called with the reading location each time the pages stop moving. */
-  onLocationChange: (location: ReadingLocation) => void;
+  onLocationChange: (location: Schema_ReadingLocation) => void;
   ref?: Ref<PageListHandle>;
 };
 
@@ -91,6 +100,7 @@ export function PageList({
   darkMode,
   onPageChange,
   onZoomChange,
+  initialLocation,
   onLocationChange,
   ref,
 }: PageListProps) {
@@ -106,6 +116,7 @@ export function PageList({
   const zoom = useSharedValue(1);
   const offsetX = useSharedValue(0);
   const offsetY = useSharedValue(0);
+  const viewportWidth = useSharedValue(0);
   const viewportHeight = useSharedValue(0);
 
   // Gesture state, on the UI thread.
@@ -118,6 +129,12 @@ export function PageList({
   // Set when a pinch starts during a pan. The pan then ignores the rest of its movement,
   // because the pinch moved the content under the finger.
   const panInterrupted = useSharedValue(false);
+  // Set once the first layout has applied initialLocation.
+  const opened = useSharedValue(false);
+  // Where the pages last settled, kept so a rotation can restore it (keepLocation).
+  const settledLocation = useSharedValue<Schema_ReadingLocation | null>(null);
+  // The band of the last preset zoom, until a pinch picks a zoom of its own.
+  const preset = useSharedValue<{ left: number; right: number } | null>(null);
 
   // Preset animation, on the UI thread. One value runs from 0 to 1, and a reaction below
   // moves the transform from glideFrom to glideTo in step with it.
@@ -153,14 +170,33 @@ export function PageList({
     onZoomChange(settledZoom);
   }
 
-  // Sends the reading location to the JS side. Runs once the pages stop moving, never per
-  // frame, so the JS side gets one call per pan, fling, pinch, preset, or page jump.
-  function reportLocation() {
+  // The offsetX that centers a band (fractions of the page width) in the viewport.
+  function bandCenteredX(left: number, right: number, atZoom: number) {
+    "worklet";
+    return width / 2 - atZoom * width * ((left + right) / 2);
+  }
+
+  function rememberLocation() {
+    "worklet";
+    settledLocation.set(
+      locationFromTransform(layout, width, zoom.get(), offsetX.get(), offsetY.get()),
+    );
+  }
+
+  function sendLocation() {
     "worklet";
     scheduleOnRN(
       onLocationChange,
       locationFromTransform(layout, width, zoom.get(), offsetX.get(), offsetY.get()),
     );
+  }
+
+  // Runs once the pages stop moving, never per frame, so the JS side gets one call per pan,
+  // fling, pinch, preset, or page jump.
+  function reportLocation() {
+    "worklet";
+    rememberLocation();
+    sendLocation();
   }
 
   function goToPageOnUI(pageIndex: number) {
@@ -169,8 +205,81 @@ export function PageList({
     const bounds = boundsAt(zoom.get());
     stopMotion();
     offsetY.set(
-      clamp(-layout.offsets[index] * zoom.get(), bounds.minY, bounds.maxY),
+      clamp(-(layout.offsets[index] ?? 0) * zoom.get(), bounds.minY, bounds.maxY),
     );
+    reportLocation();
+  }
+
+  function applyLocation(location: Schema_ReadingLocation) {
+    "worklet";
+    const targetZoom = clamp(location.zoom, MIN_ZOOM, MAX_ZOOM);
+    const target = transformFromLocation(layout, width, {
+      ...location,
+      zoom: targetZoom,
+    });
+    const bounds = boundsAt(targetZoom);
+    stopMotion();
+    zoom.set(targetZoom);
+    offsetX.set(clamp(target.offsetX, bounds.minX, bounds.maxX));
+    offsetY.set(clamp(target.offsetY, bounds.minY, bounds.maxY));
+    scheduleOnRN(settleZoom, targetZoom);
+  }
+
+  // A rotation changes the width, and every offset with it. This puts the content that sat at
+  // the top of the viewport back at the top, and re-applies the last preset zoom. The location
+  // comes from where the pages last settled and is never re-read after a rotation, so rotating
+  // back and forth lands on the same spot even when the bounds clamp one of the rotations.
+  //
+  // Called on the new layout and on the new width, because either can arrive first. Each call
+  // reads the same remembered location, so the last call wins.
+  function keepLocation() {
+    "worklet";
+    const location = settledLocation.get();
+    if (location === null) return;
+    const band = preset.get();
+    const targetZoom =
+      band === null ? zoom.get() : clamp(1 / (band.right - band.left), MIN_ZOOM, MAX_ZOOM);
+    const target = transformFromLocation(layout, width, { ...location, zoom: targetZoom });
+    const targetX =
+      band === null ? target.offsetX : bandCenteredX(band.left, band.right, targetZoom);
+    const bounds = boundsAt(targetZoom);
+    stopMotion();
+    zoom.set(targetZoom);
+    offsetX.set(clamp(targetX, bounds.minX, bounds.maxX));
+    offsetY.set(clamp(target.offsetY, bounds.minY, bounds.maxY));
+    scheduleOnRN(settleZoom, targetZoom);
+    sendLocation();
+  }
+
+  // keepLocation reads `layout` and `width` from the render that scheduled it, so it runs again
+  // once a new width has rendered. The function is new on every render, so it stays out of the
+  // dependencies.
+  useEffect(() => {
+    scheduleOnUI(keepLocation);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [width]);
+
+  // The first layout gives the viewport height, which the bounds need, so the initial location
+  // waits for the first layout. A later layout with a new width is a rotation. A new height
+  // alone, such as the keyboard opening, leaves the pages where they are.
+  function applyViewportSize(newWidth: number, newHeight: number) {
+    "worklet";
+    const widthChanged = newWidth !== viewportWidth.get();
+    viewportWidth.set(newWidth);
+    viewportHeight.set(newHeight);
+    if (opened.get()) {
+      if (widthChanged) keepLocation();
+      return;
+    }
+    opened.set(true);
+    if (initialLocation !== null) applyLocation(initialLocation);
+    rememberLocation();
+  }
+
+  function goToLocationOnUI(location: Schema_ReadingLocation) {
+    "worklet";
+    preset.set(null);
+    applyLocation(location);
     reportLocation();
   }
 
@@ -178,8 +287,9 @@ export function PageList({
     "worklet";
     const targetZoom = clamp(1 / (right - left), MIN_ZOOM, MAX_ZOOM);
     const bounds = boundsAt(targetZoom);
+    preset.set({ left, right });
     // Center the band. When the zoom hits MAX_ZOOM, the band stays narrower than the viewport.
-    const targetX = width / 2 - targetZoom * width * ((left + right) / 2);
+    const targetX = bandCenteredX(left, right, targetZoom);
     const topContentY = -offsetY.get() / zoom.get();
     const targetY = -topContentY * targetZoom;
     stopMotion();
@@ -223,7 +333,7 @@ export function PageList({
     },
   );
 
-  // Both handle methods run their work on the UI thread in one call, so a preset reads the
+  // The handle methods run their work on the UI thread in one call, so a preset reads the
   // transform as it is on screen, not as it was when the JS thread last heard about it.
   useImperativeHandle(ref, () => ({
     goToPage(pageIndex) {
@@ -232,6 +342,9 @@ export function PageList({
     zoomToFit(left, right) {
       scheduleOnUI(zoomToFitOnUI, left, right);
     },
+    goToLocation(location) {
+      scheduleOnUI(goToLocationOnUI, location);
+    },
   }));
 
   const pinch = usePinchGesture({
@@ -239,6 +352,7 @@ export function PageList({
       "worklet";
       stopMotion();
       panInterrupted.set(true);
+      preset.set(null);
       startZoom.set(zoom.get());
       startX.set(offsetX.get());
       startY.set(offsetY.get());
@@ -368,7 +482,7 @@ export function PageList({
     () => {
       const top = -offsetY.get() / zoom.get();
       const bottom = (viewportHeight.get() - offsetY.get()) / zoom.get();
-      return [rowAt(layout, top), rowAt(layout, bottom)];
+      return [rowAt(layout, top), rowAt(layout, bottom)] as const;
     },
     (rows, previous) => {
       if (previous !== null && rows[0] === previous[0] && rows[1] === previous[1]) {
@@ -393,15 +507,19 @@ export function PageList({
   );
   const mountedRows = [];
   for (let index = firstMounted; index <= lastMounted; index++) {
+    const pageSize = pageSizes[index];
+    const top = layout.offsets[index];
+    const height = layout.heights[index];
+    if (pageSize === undefined || top === undefined || height === undefined) continue;
     mountedRows.push(
       <PageRow
         key={index}
         bookUri={bookUri}
         pageIndex={index}
-        pageSize={pageSizes[index]}
-        top={layout.offsets[index]}
+        pageSize={pageSize}
+        top={top}
         width={width}
-        height={layout.heights[index] - PAGE_GAP}
+        height={height - PAGE_GAP}
         renderZoom={renderZoom}
       />,
     );
@@ -414,7 +532,13 @@ export function PageList({
           whole book, and a filter on each page would apply before the zoom and soften the text. */}
       <View
         style={[styles.viewport, darkMode && styles.dark]}
-        onLayout={(event) => viewportHeight.set(event.nativeEvent.layout.height)}
+        onLayout={(event) =>
+          scheduleOnUI(
+            applyViewportSize,
+            event.nativeEvent.layout.width,
+            event.nativeEvent.layout.height,
+          )
+        }
       >
         <Animated.View
           style={[styles.content, { width, height: contentHeight }, contentStyle]}

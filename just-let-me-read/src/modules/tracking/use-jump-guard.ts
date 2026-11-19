@@ -1,0 +1,68 @@
+import { jlmrDate_isoInstantNow } from "@jlmr/shared/date-and-time/iso-instant";
+import type { Schema_ReadingLocation } from "@jlmr/shared/modules/reader/schemas/reading-location";
+import { useEffect, useRef, useState } from "react";
+
+import type { Schema_LibraryBook } from "../library/schemas/library-book";
+
+import { constants_jumpGuard } from "./constants";
+import { type JumpGuardState, jumpGuard_open, jumpGuard_settle, jumpGuard_tick } from "./jump-guard";
+import { firstPageSpot } from "./use-reading-session-tracking";
+
+/**
+ * Holds back big jumps (LS5). Returns the function to call on every settle, the function to call
+ * before a move the reader chose, and the spot to go back to while a jump is pending. `onCommit` runs for each location that becomes the reader's
+ * spot. Pass a null book while the book is loading.
+ */
+export function useJumpGuard(
+  book: { id: Schema_LibraryBook["id"]; location: Schema_ReadingLocation | null } | null,
+  onCommit: (location: Schema_ReadingLocation) => void,
+) {
+  const guard = useRef<JumpGuardState | null>(null);
+  const [backTo, setBackTo] = useState<Schema_ReadingLocation | null>(null);
+  // The timer below outlives renders, so it reads the latest onCommit through a ref.
+  const onCommitRef = useRef(onCommit);
+  useEffect(() => {
+    onCommitRef.current = onCommit;
+  });
+
+  const bookId = book?.id ?? null;
+  useEffect(() => {
+    if (book === null) return;
+    guard.current = jumpGuard_open(book.location ?? firstPageSpot);
+    return () => {
+      guard.current = null;
+      setBackTo(null);
+    };
+    // The opening spot only matters when the book opens, so the effect leaves `book` out.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bookId]);
+
+  function apply(step: { state: JumpGuardState; commit: Schema_ReadingLocation | null }) {
+    guard.current = step.state;
+    setBackTo(step.state.pending === null ? null : step.state.spot);
+    if (step.commit !== null) onCommitRef.current(step.commit);
+  }
+
+  // Commits a pending jump once it is old enough, even when the reader never settles again. A
+  // second jump keeps the first jump's time and the same backTo, so the timer keeps running.
+  useEffect(() => {
+    if (backTo === null) return;
+    const timer = setTimeout(() => {
+      if (guard.current !== null) apply(jumpGuard_tick(guard.current, { at: jlmrDate_isoInstantNow() }));
+    }, constants_jumpGuard.CONFIRM_MS);
+    return () => clearTimeout(timer);
+  }, [backTo]);
+
+  function onSettle(location: Schema_ReadingLocation) {
+    if (guard.current === null) return;
+    apply(jumpGuard_settle(guard.current, { location, at: jlmrDate_isoInstantNow() }));
+  }
+
+  /** The reader is about to go to `location` on purpose, such as a "Back to" tap. The guard takes it as the spot, so the move is no jump. */
+  function expect(location: Schema_ReadingLocation) {
+    if (guard.current === null) return;
+    apply({ state: jumpGuard_open(location), commit: null });
+  }
+
+  return { onSettle, expect, backTo };
+}

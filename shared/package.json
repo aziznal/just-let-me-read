@@ -1,0 +1,27 @@
+{
+  "name": "@jlmr/shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./result": "./src/result.ts",
+    "./date-and-time/iso-instant": "./src/date-and-time/iso-instant.ts",
+    "./constants/text-length": "./src/constants/text-length.ts",
+    "./modules/reader/schemas/reading-location": "./src/modules/reader/schemas/reading-location.ts",
+    "./modules/auth/schemas/user": "./src/modules/auth/schemas/user.ts",
+    "./modules/device/schemas/device": "./src/modules/device/schemas/device.ts",
+    "./modules/library/constants": "./src/modules/library/constants.ts",
+    "./modules/library/schemas/book": "./src/modules/library/schemas/book.ts",
+    "./modules/reading-session/schemas/reading-session": "./src/modules/reading-session/schemas/reading-session.ts",
+    "./modules/reading-session/constants": "./src/modules/reading-session/constants.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3"
+  }
+}

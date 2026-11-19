@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import type { AxisMode } from "./PageList";
 
@@ -26,6 +26,8 @@ type ReaderToolbarProps = {
   onFitMargins: () => void;
   darkMode: boolean;
   onDarkModeChange: (darkMode: boolean) => void;
+  /** Opens the device list. Null hides the button, for example when signed out. */
+  onShowDevices: (() => void) | null;
 };
 
 export function ReaderToolbar({
@@ -39,6 +41,7 @@ export function ReaderToolbar({
   onFitMargins,
   darkMode,
   onDarkModeChange,
+  onShowDevices,
 }: ReaderToolbarProps) {
   const [pageInput, setPageInput] = useState("");
 
@@ -52,82 +55,99 @@ export function ReaderToolbar({
 
   return (
     <View style={styles.toolbar}>
-      <Text style={styles.label}>Pan</Text>
-      <View style={styles.segments}>
-        {AXIS_OPTIONS.map(({ mode, label }) => {
-          const selected = mode === axisMode;
-          return (
-            <Pressable
-              key={mode}
-              onPress={() => onAxisModeChange(mode)}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-              style={[styles.segment, selected && styles.segmentSelected]}
-            >
-              <Text style={selected && styles.segmentTextSelected}>
-                {label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <Text style={[styles.label, styles.groupLabel]}>Page</Text>
-      <TextInput
-        style={styles.pageInput}
-        value={pageInput}
-        onChangeText={setPageInput}
-        onSubmitEditing={submitPage}
-        placeholder={String(currentPage + 1)}
-        keyboardType="number-pad"
-        returnKeyType="go"
-        selectTextOnFocus
-      />
-      <Text>/ {pageCount}</Text>
-
-      <Text style={[styles.label, styles.groupLabel]}>Zoom</Text>
-      <Pressable
-        onPress={onFitWidth}
-        accessibilityRole="button"
-        style={styles.button}
+      {/* Scrolls sideways when the controls are wider than the screen, as on a phone. "handled"
+          lets a button take the tap while the page field still has the keyboard open. */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.controls}
       >
-        <Text>Fit</Text>
-      </Pressable>
-      <Pressable
-        onPress={onFitMargins}
-        accessibilityRole="button"
-        style={styles.button}
-      >
-        <Text>Margins</Text>
-      </Pressable>
-      <Text style={styles.zoomReadout}>{Math.round(zoom * 100)}%</Text>
+        <Text style={styles.label}>Pan</Text>
+        <View style={styles.segments}>
+          {AXIS_OPTIONS.map(({ mode, label }) => {
+            const selected = mode === axisMode;
+            return (
+              <Pressable
+                key={mode}
+                onPress={() => onAxisModeChange(mode)}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                style={[styles.segment, selected && styles.segmentSelected]}
+              >
+                <Text style={selected && styles.segmentTextSelected}>
+                  {label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
 
-      <Pressable
-        onPress={() => onDarkModeChange(!darkMode)}
-        accessibilityRole="switch"
-        accessibilityState={{ checked: darkMode }}
-        style={[
-          styles.button,
-          styles.groupLabel,
-          darkMode && styles.segmentSelected,
-        ]}
-      >
-        <Text style={darkMode && styles.segmentTextSelected}>Dark</Text>
-      </Pressable>
+        <Text style={[styles.label, styles.groupLabel]}>Page</Text>
+        <TextInput
+          style={styles.pageInput}
+          value={pageInput}
+          onChangeText={setPageInput}
+          onSubmitEditing={submitPage}
+          placeholder={String(currentPage + 1)}
+          keyboardType="number-pad"
+          returnKeyType="go"
+          selectTextOnFocus
+        />
+        <Text>/ {pageCount}</Text>
+
+        <Text style={[styles.label, styles.groupLabel]}>Zoom</Text>
+        <Pressable
+          onPress={onFitWidth}
+          accessibilityRole="button"
+          style={styles.button}
+        >
+          <Text>Fit</Text>
+        </Pressable>
+        <Pressable
+          onPress={onFitMargins}
+          accessibilityRole="button"
+          style={styles.button}
+        >
+          <Text>Margins</Text>
+        </Pressable>
+        <Text style={styles.zoomReadout}>{Math.round(zoom * 100)}%</Text>
+
+        <Pressable
+          onPress={() => onDarkModeChange(!darkMode)}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: darkMode }}
+          style={[
+            styles.button,
+            styles.groupLabel,
+            darkMode && styles.segmentSelected,
+          ]}
+        >
+          <Text style={darkMode && styles.segmentTextSelected}>Dark</Text>
+        </Pressable>
+
+        {onShowDevices !== null && (
+          <Pressable onPress={onShowDevices} accessibilityRole="button" style={styles.button}>
+            <Text>Devices</Text>
+          </Pressable>
+        )}
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   toolbar: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#a3a3a3",
+    backgroundColor: "#ffffff",
+  },
+  controls: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#a3a3a3",
-    backgroundColor: "#ffffff",
   },
   label: {
     fontWeight: "600",

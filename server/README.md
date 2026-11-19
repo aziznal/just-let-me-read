@@ -1,0 +1,62 @@
+# jlmr server
+
+TanStack Start package for jlmr. The package serves the oRPC API for the Expo app now, and the web app pages later (PROJECT.md D10).
+
+## Set up
+
+1. Run every command through `pnpm`. pnpm runs the commands on Node 26, from `devEngines.runtime` in the root `package.json`.
+2. Copy `.env.example` to `.env` at the repo root. Every port comes from that file (PROJECT.md D13).
+3. Run `pnpm install` from any folder in the repo.
+4. Start Postgres and MinIO from the repo root with `pnpm services:up`. Docker compose runs both, on the ports from `.env`, reachable from this Mac only. `pnpm services:down` stops them and keeps the data.
+
+## Run
+
+From this folder:
+
+```bash
+pnpm dev
+```
+
+The server listens on `localhost`, on the port set by `JLMR_SERVER_PORT` in `.env`.
+
+`vite.config.ts` loads the root `.env` into `process.env` with Vite's `loadEnv`, which expands `${VAR}` inside the file, and `src/lib/env.ts` validates the variables with t3 env. A missing or malformed variable stops the server at startup, and the error names the variable. A variable already set in the environment wins over the file. `pnpm build` reads no env, so the Docker build needs no secrets.
+
+## Scripts
+
+| Id | Script | What it does |
+|----|--------|--------------|
+| 1 | `pnpm dev` | Starts the dev server with hot reload. |
+| 2 | `pnpm build` | Builds a Node server into `.output/` with Nitro. |
+| 7 | `pnpm start` | Runs the built server from `.output/` on `JLMR_SERVER_PORT`. |
+| 3 | `pnpm typecheck` | Runs TypeScript without emitting files. |
+| 4 | `pnpm drizzle:generate` | Writes a migration to `database/migrations/` from the changes in the `db/` files. |
+| 5 | `pnpm drizzle:migrate` | Applies pending migrations to the database in `.env`. |
+| 6 | `pnpm drizzle:studio` | Opens Drizzle Studio on the database in `.env`. |
+
+## The server's container
+
+The Dockerfile builds the server into an image that runs as one Node process (PROJECT.md D17). Docker compose runs the image under the `server` profile, next to Postgres and MinIO. From the repo root:
+
+```bash
+pnpm server:container
+```
+
+The container takes `JLMR_SERVER_PORT` and publishes it on every interface, so the tablet reaches the container over the LAN. The container and `pnpm dev` use the same port, so stop one before starting the other. `pnpm services:down` stops every container, the server's included.
+
+## Import paths
+
+Server code imports its own files through `#/`, a Node subpath import declared in `package.json`. The import names the file with its extension: `import { env } from "#/lib/env.ts";`. The reason is in CONVENTIONS.md, Import paths.
+
+## Sign-in
+
+better-auth answers on `/api/auth/*`, mounted by `src/routes/api/auth/$.ts`. Email and password is the only sign-in method. `SIGNUP_ENABLED=false` in `.env` closes sign-up.
+
+## The RPC endpoint
+
+oRPC answers on `/api/rpc/*`, mounted by `src/routes/api/rpc/$.ts`. The health procedure checks the database: `curl -X POST http://localhost:$JLMR_SERVER_PORT/api/rpc/health/get -H 'content-type: application/json' -d '{}'` answers with the database's current time.
+
+## File storage
+
+The PDFs live in MinIO, in the bucket named by `JLMR_MINIO_BUCKET`. The server creates the bucket on first use. `src/integrations/s3/s3-client.ts` holds two S3 clients. The server's own calls go to `JLMR_MINIO_URL`. Presigned URLs carry `JLMR_MINIO_PUBLIC_URL`, because a URL's signature covers its host, and a device must reach that host. On the emulator or a USB phone, `adb reverse` on `JLMR_MINIO_PORT` makes `localhost` work.
+
+A presigned upload signs the file's SHA-256 as the `x-amz-checksum-sha256` header. The PUT must send that header, and MinIO rejects bytes with another hash. The MinIO console runs on `JLMR_MINIO_CONSOLE_PORT`, with the root user and password from `.env`.

@@ -1,0 +1,47 @@
+{
+  "name": "server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    "./router": "./src/integrations/orpc/router.ts"
+  },
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "drizzle:generate": "../scripts/with-env.sh 'drizzle-kit generate'",
+    "drizzle:migrate": "../scripts/with-env.sh 'drizzle-kit migrate'",
+    "drizzle:studio": "../scripts/with-env.sh 'drizzle-kit studio'",
+    "start": "../scripts/with-env.sh 'PORT=$JLMR_SERVER_PORT node .output/server/index.mjs'"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1170.0",
+    "@aws-sdk/s3-request-presigner": "^3.1170.0",
+    "@better-auth/expo": "^1.7.25",
+    "@jlmr/shared": "workspace:*",
+    "@orpc/server": "^1.16.2",
+    "@t3-oss/env-core": "^0.13.11",
+    "@tanstack/react-router": "^1.170.46",
+    "@tanstack/react-start": "^1.169.5",
+    "better-auth": "^1.7.25",
+    "drizzle-orm": "1.0.0-rc.5",
+    "nitro": "3.0.261103-rc",
+    "postgres": "^3.4.9",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "~19.3.0",
+    "@types/react-dom": "~19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "drizzle-kit": "1.0.0-rc.5",
+    "typescript": "~6.0.3",
+    "vite": "^8.3.8"
+  }
+}

@@ -1,0 +1,81 @@
+# Postgres, MinIO, and the server's container for jlmr. Every port comes from the root .env (PROJECT.md D13).
+# Each service listens inside its container on the same port it publishes, so no port number
+# lives in this file.
+name: jlmr
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    command: ["postgres", "-p", "${JLMR_POSTGRES_PORT}"]
+    environment:
+      POSTGRES_USER: ${JLMR_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${JLMR_POSTGRES_PASSWORD}
+      POSTGRES_DB: ${JLMR_POSTGRES_DB}
+    ports:
+      - "127.0.0.1:${JLMR_POSTGRES_PORT}:${JLMR_POSTGRES_PORT}"
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-p", "${JLMR_POSTGRES_PORT}", "-U", "${JLMR_POSTGRES_USER}"]
+      interval: 5s
+      retries: 10
+
+  minio:
+    # MinIO no longer publishes official images. Chainguard builds MinIO from source.
+    image: chainguard/minio:latest
+    command:
+      [
+        "server",
+        "/data",
+        "--address",
+        ":${JLMR_MINIO_PORT}",
+        "--console-address",
+        ":${JLMR_MINIO_CONSOLE_PORT}",
+      ]
+    environment:
+      MINIO_ROOT_USER: ${JLMR_MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${JLMR_MINIO_ROOT_PASSWORD}
+    ports:
+      - "127.0.0.1:${JLMR_MINIO_PORT}:${JLMR_MINIO_PORT}"
+      - "127.0.0.1:${JLMR_MINIO_CONSOLE_PORT}:${JLMR_MINIO_CONSOLE_PORT}"
+    volumes:
+      - minio:/data
+
+  # The server's container. The `server` profile keeps it off during development, where the
+  # server runs on the host with `pnpm dev` (PROJECT.md D12).
+  server:
+    profiles: [server]
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    environment:
+      # Nitro's Node server listens on PORT.
+      PORT: ${JLMR_SERVER_PORT}
+      JLMR_SERVER_PORT: ${JLMR_SERVER_PORT}
+      # Inside compose the server reaches Postgres by its service name.
+      DATABASE_URL: postgres://${JLMR_POSTGRES_USER}:${JLMR_POSTGRES_PASSWORD}@postgres:${JLMR_POSTGRES_PORT}/${JLMR_POSTGRES_DB}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL}
+      SIGNUP_ENABLED: ${SIGNUP_ENABLED}
+      JLMR_MINIO_ROOT_USER: ${JLMR_MINIO_ROOT_USER}
+      JLMR_MINIO_ROOT_PASSWORD: ${JLMR_MINIO_ROOT_PASSWORD}
+      JLMR_MINIO_BUCKET: ${JLMR_MINIO_BUCKET}
+      # Inside compose the server reaches MinIO by its service name. Signed URLs keep the public address.
+      JLMR_MINIO_URL: http://minio:${JLMR_MINIO_PORT}
+      JLMR_MINIO_PUBLIC_URL: ${JLMR_MINIO_PUBLIC_URL}
+    # Published on every interface, because the tablet reaches the server over the LAN.
+    ports:
+      - "${JLMR_SERVER_PORT}:${JLMR_SERVER_PORT}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:$${PORT}/api/rpc/health/get || exit 1"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  postgres:
+  minio:

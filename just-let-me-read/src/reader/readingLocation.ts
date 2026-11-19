@@ -1,20 +1,6 @@
-import { type RowLayout, rowAt } from "./pageLayout";
+import type { Schema_ReadingLocation } from "@jlmr/shared/modules/reader/schemas/reading-location";
 
-/**
- * Where the reader is in a book, independent of screen size (PROJECT.md Q3). Every field is
- * relative to the page, so a location taken on the tablet means the same spot on a screen of
- * another width or orientation.
- */
-export type ReadingLocation = {
-  /** Zero-based index of the page at the top of the screen. */
-  page: number;
-  /** How far down that page the top of the screen sits, from 0 (page top) to 1 (row bottom, gap included). */
-  pageY: number;
-  /** 1 means the page width fills the screen width. */
-  zoom: number;
-  /** The point of the page width at the screen's horizontal center, from 0 (left edge) to 1 (right edge). */
-  centerX: number;
-};
+import { type RowLayout, rowAt } from "./pageLayout";
 
 /**
  * Converts the viewport transform into a location. A content point at (x, y) shows on screen
@@ -26,15 +12,36 @@ export function locationFromTransform(
   zoom: number,
   offsetX: number,
   offsetY: number,
-): ReadingLocation {
+): Schema_ReadingLocation {
   "worklet";
   const topContentY = -offsetY / zoom;
   const page = rowAt(layout, topContentY);
-  const pageY = (topContentY - layout.offsets[page]) / layout.heights[page];
+  // rowAt keeps page in range, so the fallbacks only cover a layout with no rows.
+  const pageY = (topContentY - (layout.offsets[page] ?? 0)) / (layout.heights[page] ?? 1);
   return {
     page,
     pageY: Math.min(Math.max(pageY, 0), 1),
     zoom,
     centerX: (width / 2 - offsetX) / zoom / width,
+  };
+}
+
+/**
+ * The reverse of `locationFromTransform`: the transform that shows `location`. The caller
+ * clamps the zoom before the call and the offsets after it.
+ */
+export function transformFromLocation(
+  layout: RowLayout,
+  width: number,
+  location: Schema_ReadingLocation,
+): { zoom: number; offsetX: number; offsetY: number } {
+  "worklet";
+  // A location saved for a page the book no longer has lands on the last page.
+  const page = Math.min(Math.max(location.page, 0), layout.offsets.length - 1);
+  const topContentY = (layout.offsets[page] ?? 0) + location.pageY * (layout.heights[page] ?? 0);
+  return {
+    zoom: location.zoom,
+    offsetX: width / 2 - location.centerX * width * location.zoom,
+    offsetY: -topContentY * location.zoom,
   };
 }

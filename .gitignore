@@ -3,3 +3,9 @@
 
 # Test PDFs stay out of git: large and copyrighted
 *.pdf
+
+# Dependencies
+node_modules/
+
+# Local env, copied from .env.example
+.env

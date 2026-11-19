@@ -56,14 +56,19 @@ async function runNext() {
   // Closest to the focus page first. On a tie, the newest request wins.
   let best = waiting.length - 1;
   for (let i = waiting.length - 2; i >= 0; i--) {
+    const candidate = waiting[i];
+    const current = waiting[best];
     if (
-      Math.abs(waiting[i].pageIndex - focusPage) <
-      Math.abs(waiting[best].pageIndex - focusPage)
+      candidate &&
+      current &&
+      Math.abs(candidate.pageIndex - focusPage) <
+        Math.abs(current.pageIndex - focusPage)
     ) {
       best = i;
     }
   }
   const [job] = waiting.splice(best, 1);
+  if (!job) return;
   running = true;
   try {
     job.resolve(

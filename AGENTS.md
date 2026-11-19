@@ -4,6 +4,7 @@ These instructions apply to every agent working anywhere in this project.
 
 - Project facts, scope, and decisions live in [PROJECT.md](./PROJECT.md). Read PROJECT.md before starting any task.
 - Current work lives on the board in [plans/](./plans/README.md). Read the cards in `plans/doing/` before starting any task.
+- Architecture, naming, and code rules live in [CONVENTIONS.md](./CONVENTIONS.md). Follow those rules in every package.
 - The React Native app has its own Expo rules in [just-let-me-read/AGENTS.md](./just-let-me-read/AGENTS.md). Follow those rules for any work inside the app.
 
 ## How we work together
