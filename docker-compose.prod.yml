@@ -1,0 +1,119 @@
+# The deployed jlmr stack, run by Coolify (card 22). Every port and name comes from Coolify's
+# environment variables (PROJECT.md D13). Nothing publishes a port on the host: the tailscale
+# service joins the tailnet as its own machine and serves the server and MinIO over HTTPS, so jlmr
+# is reachable only from the owner's tailnet.
+#
+# Coolify generates the SERVICE_PASSWORD_* and SERVICE_BASE64_* values on the first deploy and
+# keeps them. Docs: https://coolify.io/docs/knowledge-base/docker/compose#coolifys-magic-environment-variables
+name: jlmr
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    command: ["postgres", "-p", "${JLMR_POSTGRES_PORT}"]
+    environment:
+      POSTGRES_USER: jlmr
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_POSTGRES}
+      POSTGRES_DB: jlmr
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-p", "${JLMR_POSTGRES_PORT}", "-U", "jlmr"]
+      interval: 5s
+      retries: 10
+
+  minio:
+    # MinIO no longer publishes official images. Chainguard builds MinIO from source.
+    image: chainguard/minio:latest
+    command: ["server", "/data", "--address", ":${JLMR_MINIO_PORT}"]
+    environment:
+      MINIO_ROOT_USER: jlmr
+      MINIO_ROOT_PASSWORD: ${SERVICE_PASSWORD_MINIO}
+    volumes:
+      - minio:/data
+
+  # Applies pending migrations, then exits. The server starts only after a clean run.
+  migrate:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+      # The build stage keeps node_modules, which the migrator needs.
+      target: build
+    command: ["node", "server/scripts/migrate-deployed.ts"]
+    environment:
+      DATABASE_URL: postgres://jlmr:${SERVICE_PASSWORD_POSTGRES}@postgres:${JLMR_POSTGRES_PORT}/jlmr
+    restart: "no"
+    # A one-shot service is not part of Coolify's health status.
+    exclude_from_hc: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    environment:
+      # Nitro's Node server listens on PORT.
+      PORT: ${JLMR_SERVER_PORT}
+      JLMR_SERVER_PORT: ${JLMR_SERVER_PORT}
+      DATABASE_URL: postgres://jlmr:${SERVICE_PASSWORD_POSTGRES}@postgres:${JLMR_POSTGRES_PORT}/jlmr
+      BETTER_AUTH_SECRET: ${SERVICE_BASE64_64_BETTERAUTH}
+      BETTER_AUTH_URL: https://${JLMR_TS_HOSTNAME}.${JLMR_TAILNET_DOMAIN}
+      SIGNUP_ENABLED: ${SIGNUP_ENABLED}
+      JLMR_MINIO_ROOT_USER: jlmr
+      JLMR_MINIO_ROOT_PASSWORD: ${SERVICE_PASSWORD_MINIO}
+      JLMR_MINIO_BUCKET: jlmr
+      JLMR_MINIO_URL: http://minio:${JLMR_MINIO_PORT}
+      # Signed upload and download URLs point at MinIO's tailnet address, which devices can reach.
+      JLMR_MINIO_PUBLIC_URL: https://${JLMR_TS_HOSTNAME}.${JLMR_TAILNET_DOMAIN}:${JLMR_TS_MINIO_HTTPS_PORT}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      minio:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:$${PORT}/api/rpc/health/get || exit 1"]
+      interval: 5s
+      retries: 10
+
+  # Joins the tailnet as the machine JLMR_TS_HOSTNAME and serves HTTPS with a tailnet certificate:
+  # port 443 goes to the server, and JLMR_TS_MINIO_HTTPS_PORT goes to MinIO. TS_AUTHKEY is needed
+  # only for the first login. The machine's identity then lives in the tailscale volume.
+  # Docs: https://tailscale.com/kb/1282/docker
+  tailscale:
+    image: tailscale/tailscale:stable
+    hostname: ${JLMR_TS_HOSTNAME}
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY}
+      TS_HOSTNAME: ${JLMR_TS_HOSTNAME}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "true"
+      TS_SERVE_CONFIG: /tmp/serve.json
+    # The serve config needs the ports from the environment, so the container writes the config
+    # before it starts. containerboot fills in TS_CERT_DOMAIN itself.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        cat > /tmp/serve.json <<'JSON'
+        {
+          "TCP": {
+            "443": { "HTTPS": true },
+            "${JLMR_TS_MINIO_HTTPS_PORT}": { "HTTPS": true }
+          },
+          "Web": {
+            "$${TS_CERT_DOMAIN}:443": { "Handlers": { "/": { "Proxy": "http://server:${JLMR_SERVER_PORT}" } } },
+            "$${TS_CERT_DOMAIN}:${JLMR_TS_MINIO_HTTPS_PORT}": { "Handlers": { "/": { "Proxy": "http://minio:${JLMR_MINIO_PORT}" } } }
+          }
+        }
+        JSON
+        exec /usr/local/bin/containerboot
+    volumes:
+      - tailscale:/var/lib/tailscale
+    depends_on:
+      - server
+
+volumes:
+  postgres:
+  minio:
+  tailscale:
