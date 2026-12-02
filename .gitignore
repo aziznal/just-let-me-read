@@ -9,3 +9,4 @@ node_modules/
 
 # Local env, copied from .env.example
 .env
+*.env
