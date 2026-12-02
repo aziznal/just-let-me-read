@@ -63,6 +63,17 @@ pnpm server:container
 
 The container takes `JLMR_SERVER_PORT` and publishes it on every interface, so the tablet reaches the container over the LAN. The container and `pnpm dev` use the same port, so stop one before starting the other. `pnpm services:down` stops every container, the server's included.
 
+## Deployment
+
+Coolify Cloud deploys `docker-compose.prod.yml` from the repo root onto the owner's `side-projects` server on every push to `main` (PROJECT.md D20). The stack is reachable only on the owner's tailnet:
+
+| Id | Address | Serves |
+|----|---------|--------|
+| U1 | `https://jlmr.tail734df2.ts.net` | The server: the web app and the API. |
+| U2 | `https://jlmr.tail734df2.ts.net:8443` | MinIO, for signed upload and download links. |
+
+A one-shot `migrate` service applies pending migrations with `server/scripts/migrate-deployed.ts` before the server starts. Coolify generates and keeps the database password, the MinIO password and the better-auth secret. The ports, the Tailscale machine name and the tailnet domain are Coolify environment variables. `TS_AUTHKEY`, a Tailscale auth key, is entered by hand in Coolify and is needed only for the first login.
+
 ## Import paths
 
 Server code imports its own files through `#/`, a Node subpath import declared in `package.json`. The import names the file with its extension: `import { env } from "#/lib/env.ts";`. The reason is in CONVENTIONS.md, Import paths.
