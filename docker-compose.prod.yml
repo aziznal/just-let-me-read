@@ -32,6 +32,36 @@ services:
     volumes:
       - minio:/data
 
+  # Saves a dump of the database before every migration run, then exits. The migrator already rolls
+  # back a failing run, so the dump is for a migration that succeeds and still loses data. The
+  # newest 5 dumps stay in the postgres-backups volume, on the same machine as the database.
+  # Restore one with: pg_restore --clean --if-exists -d jlmr /backups/<file>.dump
+  backup:
+    image: postgres:18-alpine
+    environment:
+      PGHOST: postgres
+      PGPORT: ${JLMR_POSTGRES_PORT}
+      PGUSER: jlmr
+      PGPASSWORD: ${SERVICE_PASSWORD_POSTGRES}
+      PGDATABASE: jlmr
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        file=/backups/jlmr-$$(date -u +%Y%m%d-%H%M%S).dump
+        pg_dump --format=custom --file="$$file.partial"
+        mv "$$file.partial" "$$file"
+        ls -1t /backups/*.dump | tail -n +6 | xargs -r rm --
+        echo "Saved $$file"
+    volumes:
+      - postgres-backups:/backups
+    restart: "no"
+    # A one-shot service is not part of Coolify's health status.
+    exclude_from_hc: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   # Applies pending migrations, then exits. The server starts only after a clean run.
   migrate:
     build:
@@ -46,8 +76,8 @@ services:
     # A one-shot service is not part of Coolify's health status.
     exclude_from_hc: true
     depends_on:
-      postgres:
-        condition: service_healthy
+      backup:
+        condition: service_completed_successfully
 
   server:
     build:
@@ -115,5 +145,6 @@ services:
 
 volumes:
   postgres:
+  postgres-backups:
   minio:
   tailscale:

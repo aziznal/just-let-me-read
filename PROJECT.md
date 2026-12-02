@@ -39,7 +39,7 @@ jlmr stores your PDFs in one place, opens each book where you left off on any de
 | ~~L4~~ | ~~`web/`~~ | Retired. The web app lives in `server/` (D10). |
 | L5 | `shared/` | Runtime-safe code that the app and the server both import (D11). |
 | L6 | `docker-compose.yml` | Postgres, MinIO, and the server's container (D12). |
-| L7 | `docker-compose.prod.yml` | The deployed stack that Coolify runs: Postgres, MinIO, a migration step, the server, and a Tailscale machine (D20). |
+| L7 | `docker-compose.prod.yml` | The deployed stack that Coolify runs: Postgres, MinIO, a backup step, a migration step, the server, and a Tailscale machine (D20). |
 
 ## Key decisions
 
