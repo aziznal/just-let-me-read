@@ -19,13 +19,14 @@ jlmr stores your PDFs in one place, opens each book where you left off on any de
 ### Later
 
 6. Notes attached to pages or locations in a PDF, also synced.
-7. Web app. The web app comes only after everything else is finished.
+7. Web app, with the same features as the Android app (D19).
 
 ## Target platform
 
 - **Primary device:** the owner's Android tablet.
 - **Version 1 platform:** Android only.
-- iOS and web stay possible but receive no work until Android is done.
+- **Web:** a browser app with the same features, served by `server/` (D10, D19).
+- iOS stays possible but receives no work.
 
 ## Repository layout
 
@@ -48,10 +49,10 @@ jlmr stores your PDFs in one place, opens each book where you left off on any de
 | D3 | Android `PdfRenderer` draws the pages. | `PdfRenderer` ships with Android, so the app adds no PDF dependency. |
 | D4 | Our own code owns the viewport: gestures, zoom, axis-lock, margin cropping. | Off-the-shelf PDF viewers do not offer axis-lock or margin handling. |
 | D5 | Dark mode is a color filter: invert colors, then rotate hue 180°. | The hue rotation keeps images close to their real colors after the inversion. |
-| D6 | Version 1 is Android only. Web comes last. | The owner reads mostly on an Android tablet. |
+| ~~D6~~ | ~~Version 1 is Android only. Web comes last.~~ Replaced by D19. | The owner reads mostly on an Android tablet. |
 | D7 | The repo is a monorepo managed with plain pnpm workspaces. No Turborepo, Nx, or similar tools. | Two or three packages do not need a build orchestrator. A root `pnpm-workspace.yaml` gets added when the second package (server) arrives. |
 | D8 | Test PDFs stay out of git (`*.pdf` in the root `.gitignore`). | Test books are large and copyrighted. |
-| D9 | The reading location is `{ page, pageY, zoom, centerX }`, all relative to the page: the zero-based page at the top of the screen, how far down that page the screen top sits (0 to 1), the zoom (1 = page width fills the screen width), and the point of the page width at the screen's horizontal center (0 to 1). Schema: `shared/src/modules/reader/schemas/reading-location.ts`. Resolves Q3. | Sync moves the location between screens of different widths and orientations. Pixel offsets only mean the right spot on one screen width. A device that prefers its own zoom can ignore `zoom` and `centerX` when it restores. |
+| D9 | The reading location is `{ page, pageY, zoom, centerX }`, all relative to the page: the zero-based page under the reading line, how far down that page the reading line sits (0 to 1), the zoom (1 = page width fills the screen width), and the point of the page width at the screen's horizontal center (0 to 1). Schema: `shared/src/modules/reader/schemas/reading-location.ts`. Resolves Q3. | Sync moves the location between screens of different widths and orientations. Pixel offsets only mean the right spot on one screen width. A device that prefers its own zoom can ignore `zoom` and `centerX` when it restores. The reading line sits a fifth of the way down the screen (`shared/src/modules/reader/constants.ts`), changed from the screen top on 2026-11-24. A spot measured at the screen top reopened under the toolbar, which hid the saved line and the bookmark ribbon. |
 | D10 | One TanStack Start package, `server/`, serves the oRPC API now and the web app later. | One package for both avoids splitting the server before the web app exists. |
 | D11 | The Expo app imports only the router's type from `server/`. `shared/` holds runtime code both sides run: `result.ts`, the date helpers, the reading location schema. RPC is oRPC, mounted on one TanStack Start server route. | A type-only import puts no server code in the phone bundle. oRPC's client runs in React Native. TanStack Start server functions need the Vite compiler, which Metro lacks. |
 | D12 | Stack: Postgres with Drizzle, MinIO for the PDFs, better-auth, started with docker compose. During development, compose runs Postgres and MinIO, and the server runs on the host with `pnpm dev`. The server's container sits under a compose profile. Hosting is decided later. | Hot reload on the host is fast. The Dockerfile still gets built and run from the start, so hosting later needs no rework. |
@@ -60,6 +61,7 @@ jlmr stores your PDFs in one place, opens each book where you left off on any de
 | D15 | Sign-up is open during development. The `SIGNUP_ENABLED` env flag closes sign-up once the owner's few accounts exist. | Five users need no invite system. |
 | D17 | The server runs as one long-running Node process in a container. jlmr uses no serverless hosting. | Five users need one process. A long-running process keeps one database pool and needs no workarounds for cold starts or per-instance pools. |
 | D18 | jlmr runs on Node 26, the active LTS line. The root `package.json` sets `devEngines.runtime`, so pnpm downloads Node 26 and runs every `pnpm` command on it, whatever Node the shell has. The root `.nvmrc` gives nvm and editors the same version, and `engines.node` rejects an older Node. | Node 26 has the longest support window. Node 24.14 and later accept the `#/` subpath import prefix the server uses, and Node 22 rejects that prefix. |
+| D19 | The web app starts right after the Android release build, with the same features as the Android app. The look gets polished on the web first and then carried to the Android app. Styling follows S5 on card 05: the two apps share token values and duplicate components. | The owner can test in a browser faster than on the tablet. Version 1 on Android was done by 2026-11-19. |
 | D16 | Sync of the reading location: the newest location wins. When the device that saved the newest location differs from the current device, the app can ask the reader which location to open. | The newest location is right in the common case. A reader switching devices sometimes wants the other device's spot. |
 
 ## Open questions

@@ -25,7 +25,7 @@ A module contains only the folders it needs, drawn from this vocabulary:
 - `orpc.ts`: the module's oRPC handlers (`orpc_x`) and the `router_x` that composes them.
 - `services/`: the module's logic as plain functions, one `service_x` per file.
 - `components/`: React components for the feature's screens.
-- `hooks/`: hooks that more than one component reads, one `useX` per file. A hook used by one component stays in that component's file.
+- `hooks/`: hooks that more than one component reads, one `useX` per file. A hook used by one component stays in that component's file. One exception: a web hook that copies an Expo app hook keeps the Expo app's file name and folder, so a change carries over between the apps by file name (card 05 WD9).
 - `client-fn.ts`: client query and mutation options as `clientFn_x`, wrapping the oRPC client.
 - `store.ts`: client state, when the feature needs some.
 - `constants.ts`: the module's `constants_x` objects.

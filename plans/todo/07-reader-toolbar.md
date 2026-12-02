@@ -8,5 +8,5 @@
 
 - [ ] Do a pass on the actions the reader supports, and add the missing ones first. The design follows the list.
 - [ ] Design the real toolbar.
-- [ ] Auto-hide the toolbar. A single tap on the page toggles the toolbar between shown and hidden. The open page must not shift when the toolbar shows or hides. Likely approach: the toolbar floats over the viewport instead of sitting above it, so the viewport height never changes. A tap must not fire at the start of a pan or pinch.
+- Auto-hide moved to `17-toolbar-auto-hide-and-fullscreen.md` on 2026-11-24.
 - [ ] Dark toolbar and app chrome. Only the pages go dark for now.
