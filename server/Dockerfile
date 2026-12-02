@@ -13,6 +13,8 @@ COPY server/package.json server/
 COPY just-let-me-read/package.json just-let-me-read/
 RUN pnpm install --frozen-lockfile --filter "server..."
 
+# The server's and shared/'s tsconfig extend the root one, and Vite reads it while building.
+COPY tsconfig.base.json ./
 COPY shared shared
 COPY server server
 RUN pnpm --filter server build
