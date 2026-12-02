@@ -1,11 +1,17 @@
 import { jlmrDate_isoInstantNow } from "@jlmr/shared/date-and-time/iso-instant";
 import type { Schema_ReadingLocation } from "@jlmr/shared/modules/reader/schemas/reading-location";
+import { constants_jumpGuard, constants_openingSpot } from "@jlmr/shared/modules/tracking/constants";
+import {
+  type JumpGuardState,
+  jumpGuard_open,
+  jumpGuard_save,
+  jumpGuard_settle,
+  jumpGuard_tick,
+} from "@jlmr/shared/modules/tracking/jump-guard";
 import { useEffect, useRef, useState } from "react";
 
 import type { Schema_LibraryBook } from "../library/schemas/library-book";
 
-import { constants_jumpGuard, constants_openingSpot } from "./constants";
-import { type JumpGuardState, jumpGuard_open, jumpGuard_settle, jumpGuard_tick } from "./jump-guard";
 
 /**
  * Holds back big jumps (LS5). Returns the function to call on every settle, the function to call
@@ -64,5 +70,11 @@ export function useJumpGuard(
     apply({ state: jumpGuard_open(location), commit: null });
   }
 
-  return { onSettle, expect, backTo };
+  // The reader chose "Save this spot" while a jump is pending.
+  function save() {
+    if (guard.current === null) return;
+    apply(jumpGuard_save(guard.current));
+  }
+
+  return { onSettle, expect, save, backTo };
 }

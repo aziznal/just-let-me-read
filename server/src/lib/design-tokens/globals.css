@@ -1,0 +1,14 @@
+@import "tailwindcss";
+@import "./theme.css";
+
+@layer base {
+  html,
+  body {
+    @apply bg-background text-body text-foreground;
+  }
+
+  /* The app follows the system's light or dark setting (CONVENTIONS.md T1). */
+  :root {
+    color-scheme: light dark;
+  }
+}

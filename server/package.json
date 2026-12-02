@@ -10,9 +10,11 @@
     "./router": "./src/integrations/orpc/router.ts"
   },
   "scripts": {
-    "dev": "vite dev",
-    "build": "vite build",
+    "dev": "pnpm tokens:generate && vite dev",
+    "build": "pnpm tokens:generate && vite build",
+    "tokens:generate": "node scripts/generate-theme-css.ts",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
     "drizzle:generate": "../scripts/with-env.sh 'drizzle-kit generate'",
     "drizzle:migrate": "../scripts/with-env.sh 'drizzle-kit migrate'",
     "drizzle:studio": "../scripts/with-env.sh 'drizzle-kit studio'",
@@ -21,27 +23,38 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1170.0",
     "@aws-sdk/s3-request-presigner": "^3.1170.0",
+    "@base-ui/react": "^1.9.0",
     "@better-auth/expo": "^1.7.25",
     "@jlmr/shared": "workspace:*",
+    "@orpc/client": "^1.16.2",
     "@orpc/server": "^1.16.2",
     "@t3-oss/env-core": "^0.13.11",
+    "@tanstack/react-query": "^5.108.0",
     "@tanstack/react-router": "^1.170.46",
     "@tanstack/react-start": "^1.169.5",
     "better-auth": "^1.7.25",
     "drizzle-orm": "1.0.0-rc.5",
+    "lucide-react": "^1.77.0",
     "nitro": "3.0.261103-rc",
+    "pdfjs-dist": "^6.5.438",
     "postgres": "^3.4.9",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "tailwindcss": "^4.3.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.6",
     "@types/react": "~19.3.0",
     "@types/react-dom": "~19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "drizzle-kit": "1.0.0-rc.5",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "typescript": "~6.0.3",
+    "typescript-eslint": "^8.73.0",
     "vite": "^8.3.8"
   }
 }

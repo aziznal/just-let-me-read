@@ -1,9 +1,9 @@
 import {
   jlmrDate_msBetween,
   type Schema_JlmrDate_IsoInstant,
-} from "@jlmr/shared/date-and-time/iso-instant";
-import type { Schema_ReadingLocation } from "@jlmr/shared/modules/reader/schemas/reading-location";
-import type { Schema_ReadingSession } from "@jlmr/shared/modules/reading-session/schemas/reading-session";
+} from "../../date-and-time/iso-instant";
+import type { Schema_ReadingLocation } from "../reader/schemas/reading-location";
+import type { Schema_ReadingSession } from "../reading-session/schemas/reading-session";
 
 import { constants_sessionTracker } from "./constants";
 

@@ -2,6 +2,13 @@ import { jlmrDate_isoInstantNow } from "@jlmr/shared/date-and-time/iso-instant";
 import type { Schema_User } from "@jlmr/shared/modules/auth/schemas/user";
 import type { Schema_ReadingLocation } from "@jlmr/shared/modules/reader/schemas/reading-location";
 import { schema_readingSession } from "@jlmr/shared/modules/reading-session/schemas/reading-session";
+import { constants_openingSpot } from "@jlmr/shared/modules/tracking/constants";
+import {
+  type SessionTrackerState,
+  sessionTracker_pause,
+  sessionTracker_resume,
+  sessionTracker_settle,
+} from "@jlmr/shared/modules/tracking/session-tracker";
 import * as Crypto from "expo-crypto";
 import { useEffect, useRef } from "react";
 import { AppState } from "react-native";
@@ -10,25 +17,25 @@ import { appDb } from "@/integrations/drizzle/drizzle-client";
 
 import type { Schema_LibraryBook } from "../library/schemas/library-book";
 
-import { constants_openingSpot } from "./constants";
-import { serverTrackingSender_request, serverTrackingSender_requestThrottled } from "./server-tracking-sender";
-import { service_serverTracking_save } from "./services/save-server-tracking";
 import {
-  type SessionTrackerState,
-  sessionTracker_pause,
-  sessionTracker_resume,
-  sessionTracker_settle,
-} from "./session-tracker";
+  serverTrackingSender_request,
+  serverTrackingSender_requestAndWait,
+  serverTrackingSender_requestThrottled,
+} from "./server-tracking-sender";
+import { service_serverTracking_save } from "./services/save-server-tracking";
 
 /**
  * Turns the open book's settles into reading sessions and saves each change to server tracking.
- * Returns the function to call on every settle. Pass a null book while the book is loading.
+ * Returns the function to call on every settle, and `saveNow` for the reader's "Save spot" button.
+ * Pass a null book while the book is loading.
  */
 export function useReadingSessionTracking(
   book: { id: Schema_LibraryBook["id"]; location: Schema_ReadingLocation | null } | null,
   userId: Schema_User["id"] | null,
 ) {
   const tracker = useRef<SessionTrackerState | null>(null);
+  // Saves run one after another, so saveNow can wait for every save before it sends.
+  const saves = useRef<Promise<unknown>>(Promise.resolve());
   const bookId = book?.id ?? null;
   const openingSpot = book?.location ?? constants_openingSpot.FIRST_PAGE;
 
@@ -53,7 +60,7 @@ export function useReadingSessionTracking(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookId, userId]);
 
-  return function onSettle(spot: Schema_ReadingLocation) {
+  function onSettle(spot: Schema_ReadingLocation) {
     const current = tracker.current;
     if (!current || !bookId || !userId) return;
 
@@ -64,9 +71,25 @@ export function useReadingSessionTracking(
     });
     tracker.current = next;
 
-    service_serverTracking_save({ db: appDb() }, { userId, bookId, session: next.session }).then(([saveError]) => {
+    const session = next.session;
+    saves.current = saves.current.then(async () => {
+      const [saveError] = await service_serverTracking_save({ db: appDb() }, { userId, bookId, session });
       if (saveError) console.warn("Saving the reading session failed", saveError.reason);
     });
     serverTrackingSender_requestThrottled(userId);
-  };
+  }
+
+  /**
+   * Settles the current spot and sends the unsent sessions at once, without the send interval.
+   * Resolves with true when the server has the spot.
+   */
+  async function saveNow() {
+    const current = tracker.current;
+    if (!current || !userId) return false;
+    onSettle(current.spot);
+    await saves.current;
+    return serverTrackingSender_requestAndWait(userId);
+  }
+
+  return { onSettle, saveNow };
 }

@@ -6,14 +6,28 @@
   "exports": {
     "./result": "./src/result.ts",
     "./date-and-time/iso-instant": "./src/date-and-time/iso-instant.ts",
+    "./date-and-time/time-ago": "./src/date-and-time/time-ago.ts",
     "./constants/text-length": "./src/constants/text-length.ts",
+    "./modules/reader/constants": "./src/modules/reader/constants.ts",
     "./modules/reader/schemas/reading-location": "./src/modules/reader/schemas/reading-location.ts",
+    "./modules/reader/schemas/reader-settings": "./src/modules/reader/schemas/reader-settings.ts",
+    "./modules/reader/types/axis-mode": "./src/modules/reader/types/axis-mode.ts",
+    "./modules/reader/types/blocked-area-look": "./src/modules/reader/types/blocked-area-look.ts",
+    "./modules/reader/types/blocked-area-preset": "./src/modules/reader/types/blocked-area-preset.ts",
+    "./modules/reader/schemas/blocked-areas": "./src/modules/reader/schemas/blocked-areas.ts",
+    "./modules/reader/types/reader-theme": "./src/modules/reader/types/reader-theme.ts",
     "./modules/auth/schemas/user": "./src/modules/auth/schemas/user.ts",
     "./modules/device/schemas/device": "./src/modules/device/schemas/device.ts",
     "./modules/library/constants": "./src/modules/library/constants.ts",
     "./modules/library/schemas/book": "./src/modules/library/schemas/book.ts",
     "./modules/reading-session/schemas/reading-session": "./src/modules/reading-session/schemas/reading-session.ts",
-    "./modules/reading-session/constants": "./src/modules/reading-session/constants.ts"
+    "./modules/reading-session/constants": "./src/modules/reading-session/constants.ts",
+    "./design-tokens/tokens": "./src/design-tokens/tokens.ts",
+    "./modules/tracking/session-tracker": "./src/modules/tracking/session-tracker.ts",
+    "./modules/tracking/jump-guard": "./src/modules/tracking/jump-guard.ts",
+    "./modules/tracking/opening-spot": "./src/modules/tracking/opening-spot.ts",
+    "./modules/tracking/last-read": "./src/modules/tracking/last-read.ts",
+    "./modules/tracking/constants": "./src/modules/tracking/constants.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

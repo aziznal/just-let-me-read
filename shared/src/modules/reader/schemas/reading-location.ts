@@ -6,9 +6,9 @@ import { z } from "zod";
  * another width or orientation.
  */
 export const schema_readingLocation = z.object({
-  /** Zero-based index of the page at the top of the screen. */
+  /** Zero-based index of the page under the reading line, which sits a fixed fraction down the screen. */
   page: z.int().nonnegative(),
-  /** How far down that page the top of the screen sits, from 0 (page top) to 1 (row bottom, gap included). */
+  /** How far down that page the reading line sits, from 0 (page top) to 1 (row bottom, gap included). */
   pageY: z.number().min(0).max(1),
   /** 1 means the page width fills the screen width. */
   zoom: z.number().positive(),

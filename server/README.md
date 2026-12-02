@@ -1,6 +1,6 @@
 # jlmr server
 
-TanStack Start package for jlmr. The package serves the oRPC API for the Expo app now, and the web app pages later (PROJECT.md D10).
+TanStack Start package for jlmr. The package serves the oRPC API for the Expo app and the web app pages (PROJECT.md D10).
 
 ## Set up
 
@@ -25,13 +25,33 @@ The server listens on `localhost`, on the port set by `JLMR_SERVER_PORT` in `.en
 
 | Id | Script | What it does |
 |----|--------|--------------|
-| 1 | `pnpm dev` | Starts the dev server with hot reload. |
-| 2 | `pnpm build` | Builds a Node server into `.output/` with Nitro. |
+| 1 | `pnpm dev` | Generates the theme CSS, then starts the dev server with hot reload. |
+| 2 | `pnpm build` | Generates the theme CSS, then builds a Node server into `.output/` with Nitro. |
 | 7 | `pnpm start` | Runs the built server from `.output/` on `JLMR_SERVER_PORT`. |
 | 3 | `pnpm typecheck` | Runs TypeScript without emitting files. |
+| 9 | `pnpm lint` | Runs ESLint with the React hooks rules the Expo app uses. |
 | 4 | `pnpm drizzle:generate` | Writes a migration to `database/migrations/` from the changes in the `db/` files. |
 | 5 | `pnpm drizzle:migrate` | Applies pending migrations to the database in `.env`. |
 | 6 | `pnpm drizzle:studio` | Opens Drizzle Studio on the database in `.env`. |
+| 8 | `pnpm tokens:generate` | Writes `src/lib/design-tokens/theme.css` from the shared token file. |
+
+## The web app
+
+The web app has the same features as the Android app (PROJECT.md D19). Open `http://localhost:$JLMR_SERVER_PORT` after `pnpm dev`, and create an account on the sign-in page.
+
+| Id | Route | Page |
+|----|-------|------|
+| W1 | `/sign-in` | Sign in and sign up, through the better-auth React client. |
+| W2 | `/` | The library: every book on the server, "Continue reading", Sync, and Add books by drag and drop or file picker. |
+| W3 | `/reader/$contentHash` | The reader: pdf.js pages, zoom, presets, dark mode, the devices panel. |
+
+The library and the reader render in the browser only (`ssr: false` on the `_app` layout), because both read the session and localStorage. A signed-out visitor goes to `/sign-in`.
+
+The browser keeps the device id, the reading spots and the unsent reading sessions in localStorage. The keys start with `jlmr-`. Clearing site data makes the browser a new device. The reader settings and each book's scroll step live there too.
+
+Styles use Tailwind v4 through `@tailwindcss/vite`. The colors, text scale, control heights, radii, layers and durations come from `shared/src/design-tokens/tokens.ts` (card 05, S5.1). `pnpm tokens:generate` turns the token file into `theme.css`, and `pnpm dev` and `pnpm build` run the script first. Edit the token file, never `theme.css`. The theme drops Tailwind's default palette and text sizes, so only the token names work as classes, such as `bg-surface` or `text-heading2`.
+
+The browser uploads PDFs and reads them straight from MinIO through presigned URLs. MinIO's default CORS setting allows every origin, so the compose setup needs no CORS change.
 
 ## The server's container
 

@@ -1,10 +1,10 @@
 import type { Schema_ListBookSpots } from "@jlmr/shared/modules/library/schemas/book";
+import { constants_bookSpots } from "@jlmr/shared/modules/tracking/constants";
 import { err, ok, tryCatch } from "@jlmr/shared/result";
 
 import type { orpcClient } from "@/integrations/orpc/client";
 import { withTimeout } from "@/lib/with-timeout";
 
-import { constants_bookSpots } from "../constants";
 
 /** Each device's spot in the book, from the server, newest device first. */
 export async function service_bookSpots_list(

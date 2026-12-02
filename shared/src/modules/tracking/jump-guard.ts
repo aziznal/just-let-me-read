@@ -1,8 +1,8 @@
 import {
   jlmrDate_msBetween,
   type Schema_JlmrDate_IsoInstant,
-} from "@jlmr/shared/date-and-time/iso-instant";
-import type { Schema_ReadingLocation } from "@jlmr/shared/modules/reader/schemas/reading-location";
+} from "../../date-and-time/iso-instant";
+import type { Schema_ReadingLocation } from "../reader/schemas/reading-location";
 
 import { constants_jumpGuard } from "./constants";
 
@@ -32,6 +32,12 @@ export function jumpGuard_settle(
     return { state: { spot: args.location, pending: null }, commit: args.location };
   }
   return { state: { spot: state.spot, pending: { location: args.location, since } }, commit: null };
+}
+
+/** The reader chose to keep the pending jump. Commits the jump at once. */
+export function jumpGuard_save(state: JumpGuardState): JumpGuardStep {
+  if (state.pending === null) return { state, commit: null };
+  return { state: { spot: state.pending.location, pending: null }, commit: state.pending.location };
 }
 
 /** Time passed with no settle. Commits a pending jump that is old enough. */

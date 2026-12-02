@@ -21,11 +21,11 @@ import { type BookSyncState, BookSyncStates } from "@/modules/library/types/book
 import { type SyncNowOutcome, SyncNowOutcomes } from "@/modules/library/types/sync-now-outcome";
 import { useBookDownloader } from "@/modules/library/use-book-download-sync";
 import { useBookUploads } from "@/modules/library/use-book-upload-sync";
-import { lastRead_pick } from "@/modules/tracking/last-read";
 import { service_lastRead_get } from "@/modules/tracking/services/get-last-read";
 import { service_localTracking_getLastRead } from "@/modules/tracking/services/get-local-tracking-last-read";
 
 import { type Schema_User, schema_user } from "@jlmr/shared/modules/auth/schemas/user";
+import { lastRead_pick } from "@jlmr/shared/modules/tracking/last-read";
 import { type ErrValue, exhaustiveGuard } from "@jlmr/shared/result";
 
 import { BookRow } from "../library/BookRow";
@@ -45,7 +45,7 @@ export default function Library() {
   const [notice, setNotice] = useState<string | null>(null);
   const dismissNotice = useCallback(() => setNotice(null), []);
   const showSyncOutcome = useCallback((outcome: SyncNowOutcome) => setNotice(syncOutcomeMessage(outcome)), []);
-  const [continueReading, setContinueReading] = useState<ReturnType<typeof lastRead_pick>>(null);
+  const [continueReading, setContinueReading] = useState<ReturnType<typeof lastRead_pick<Schema_LibraryBook>>>(null);
   const { data: session } = authClient.useSession();
   const userId = schema_user.shape.id.safeParse(session?.user.id).data ?? null;
   const downloader = useBookDownloader();
@@ -75,7 +75,11 @@ export default function Library() {
         // This device's last read shows at once. The server's answer replaces it when newer.
         const [localError, local] = await service_localTracking_getLastRead({ db: appDb() });
         if (localError) console.warn("Loading this device's last read failed", localError.reason);
-        const localLastRead = local?.lastRead ?? null;
+        const localBook = loaded.find((book) => book.id === local?.lastRead?.bookId);
+        const localLastRead =
+          local?.lastRead && localBook
+            ? { book: localBook, location: local.lastRead.location, updatedAt: local.lastRead.updatedAt }
+            : null;
         if (!visible) return;
         setContinueReading(lastRead_pick({ local: localLastRead, server: null, books: loaded, deviceId: null }));
         if (userId === null) return;

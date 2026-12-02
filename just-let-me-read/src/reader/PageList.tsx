@@ -1,11 +1,12 @@
 import { Image } from "expo-image";
-import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { type ReactNode, type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { PixelRatio, StyleSheet, View } from "react-native";
 import {
   GestureDetector,
   usePanGesture,
   usePinchGesture,
   useSimultaneousGestures,
+  useTapGesture,
 } from "react-native-gesture-handler";
 import Animated, {
   cancelAnimation,
@@ -18,6 +19,7 @@ import Animated, {
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 
 import type { Schema_ReadingLocation } from "@jlmr/shared/modules/reader/schemas/reading-location";
+import { type AxisMode, AxisModes } from "@jlmr/shared/modules/reader/types/axis-mode";
 
 import type { PageSize } from "../../modules/pdf-pages";
 import { computeRowLayout, PAGE_GAP, rowAt } from "./pageLayout";
@@ -42,6 +44,11 @@ const OVERSCAN_PAGES = 1;
 // Duration of preset zooms and of the snap back into bounds after a pinch.
 const SETTLE_MS = 200;
 
+// A center tap counts only in the middle of the viewport: this fraction of the width and of the height.
+const CENTER_TAP_FRACTION = 1 / 3;
+// A finger that moves further than this, in dp, is starting a pan, so the tap fails.
+const TAP_MAX_DISTANCE = 10;
+
 /**
  * Which directions a swipe may move the pages.
  * - `free`: any direction, diagonals included.
@@ -49,7 +56,6 @@ const SETTLE_MS = 200;
  * - `horizontal`: left and right only.
  * - `vertical`: up and down only.
  */
-export type AxisMode = "free" | "auto" | "horizontal" | "vertical";
 
 export type PageListHandle = {
   /** Scrolls so the top of the page at `pageIndex` (zero-based) sits at the top of the viewport. */
@@ -80,8 +86,17 @@ type PageListProps = {
   initialLocation: Schema_ReadingLocation | null;
   /** Called with the reading location each time the pages stop moving. */
   onLocationChange: (location: Schema_ReadingLocation) => void;
+  /** Extra content drawn on one page, such as the bookmark ribbon. Pans and zooms with the page. */
+  pageOverlay: PageOverlay | null;
+  /** Called on a tap in the middle of the viewport, which shows or hides the toolbar. */
+  onCenterTap: () => void;
   ref?: Ref<PageListHandle>;
 };
+
+/** A page's box inside the content, in dp at zoom 1. */
+export type PageRect = { top: number; left: number; width: number; height: number };
+
+export type PageOverlay = { pageIndex: number; render: (rect: PageRect) => ReactNode };
 
 // Every page of a book in one tall column, with pinch zoom and panning.
 //
@@ -102,6 +117,8 @@ export function PageList({
   onZoomChange,
   initialLocation,
   onLocationChange,
+  pageOverlay,
+  onCenterTap,
   ref,
 }: PageListProps) {
   const layout = computeRowLayout(pageSizes, width);
@@ -179,7 +196,7 @@ export function PageList({
   function rememberLocation() {
     "worklet";
     settledLocation.set(
-      locationFromTransform(layout, width, zoom.get(), offsetX.get(), offsetY.get()),
+      locationFromTransform(layout, width, viewportHeight.get(), zoom.get(), offsetX.get(), offsetY.get()),
     );
   }
 
@@ -187,7 +204,7 @@ export function PageList({
     "worklet";
     scheduleOnRN(
       onLocationChange,
-      locationFromTransform(layout, width, zoom.get(), offsetX.get(), offsetY.get()),
+      locationFromTransform(layout, width, viewportHeight.get(), zoom.get(), offsetX.get(), offsetY.get()),
     );
   }
 
@@ -213,7 +230,7 @@ export function PageList({
   function applyLocation(location: Schema_ReadingLocation) {
     "worklet";
     const targetZoom = clamp(location.zoom, MIN_ZOOM, MAX_ZOOM);
-    const target = transformFromLocation(layout, width, {
+    const target = transformFromLocation(layout, width, viewportHeight.get(), {
       ...location,
       zoom: targetZoom,
     });
@@ -225,8 +242,8 @@ export function PageList({
     scheduleOnRN(settleZoom, targetZoom);
   }
 
-  // A rotation changes the width, and every offset with it. This puts the content that sat at
-  // the top of the viewport back at the top, and re-applies the last preset zoom. The location
+  // A rotation changes the width, and every offset with it. This puts the content that sat under
+  // the reading line back under the reading line, and re-applies the last preset zoom. The location
   // comes from where the pages last settled and is never re-read after a rotation, so rotating
   // back and forth lands on the same spot even when the bounds clamp one of the rotations.
   //
@@ -239,7 +256,7 @@ export function PageList({
     const band = preset.get();
     const targetZoom =
       band === null ? zoom.get() : clamp(1 / (band.right - band.left), MIN_ZOOM, MAX_ZOOM);
-    const target = transformFromLocation(layout, width, { ...location, zoom: targetZoom });
+    const target = transformFromLocation(layout, width, viewportHeight.get(), { ...location, zoom: targetZoom });
     const targetX =
       band === null ? target.offsetX : bandCenteredX(band.left, band.right, targetZoom);
     const bounds = boundsAt(targetZoom);
@@ -406,13 +423,13 @@ export function PageList({
       panInterrupted.set(false);
       startX.set(offsetX.get());
       startY.set(offsetY.get());
-      if (axisMode === "auto") {
+      if (axisMode === AxisModes.Auto) {
         panAxis.set(
           Math.abs(event.translationX) > Math.abs(event.translationY) ? "x" : "y",
         );
-      } else if (axisMode === "horizontal") {
+      } else if (axisMode === AxisModes.Horizontal) {
         panAxis.set("x");
-      } else if (axisMode === "vertical") {
+      } else if (axisMode === AxisModes.Vertical) {
         panAxis.set("y");
       } else {
         panAxis.set("both");
@@ -464,7 +481,19 @@ export function PageList({
     },
   });
 
-  const gestures = useSimultaneousGestures(pinch, pan);
+  // The tap fails once the finger moves, so a pan or a pinch never toggles the toolbar.
+  const tap = useTapGesture({
+    maxDistance: TAP_MAX_DISTANCE,
+    onActivate: (event) => {
+      "worklet";
+      const margin = (1 - CENTER_TAP_FRACTION) / 2;
+      const x = event.x / viewportWidth.get();
+      const y = event.y / viewportHeight.get();
+      if (x >= margin && x <= 1 - margin && y >= margin && y <= 1 - margin) scheduleOnRN(onCenterTap);
+    },
+  });
+
+  const gestures = useSimultaneousGestures(pinch, pan, tap);
 
   function showRows(first: number, last: number) {
     // Before the rows mount, so their render requests already see the new focus.
@@ -525,7 +554,11 @@ export function PageList({
     );
   }
 
+  const overlayTop = pageOverlay === null ? undefined : layout.offsets[pageOverlay.pageIndex];
+  const overlayHeight = pageOverlay === null ? undefined : layout.heights[pageOverlay.pageIndex];
+
   return (
+    <View style={styles.frame}>
     <GestureDetector gesture={gestures}>
       {/* Dark mode filters the viewport, because the viewport is screen-sized. Android draws a
           filtered view into an offscreen buffer the size of that view. The content view is the
@@ -547,6 +580,17 @@ export function PageList({
         </Animated.View>
       </View>
     </GestureDetector>
+      {/* The overlay copies the content transform but sits outside the dark mode filter, so the
+          overlay keeps its own colors. box-none lets touches between overlay views reach the pages. */}
+      {pageOverlay !== null && overlayTop !== undefined && overlayHeight !== undefined && (
+        <Animated.View
+          pointerEvents="box-none"
+          style={[styles.overlay, { width, height: contentHeight }, contentStyle]}
+        >
+          {pageOverlay.render({ top: overlayTop, left: 0, width, height: overlayHeight - PAGE_GAP })}
+        </Animated.View>
+      )}
+    </View>
   );
 }
 
@@ -632,6 +676,10 @@ function PageRow({
 }
 
 const styles = StyleSheet.create({
+  frame: {
+    flex: 1,
+    overflow: "hidden",
+  },
   viewport: {
     flex: 1,
     overflow: "hidden",
@@ -644,6 +692,12 @@ const styles = StyleSheet.create({
     filter: [{ invert: 1 }, { hueRotate: "180deg" }],
   },
   content: {
+    transformOrigin: "left top",
+  },
+  overlay: {
+    position: "absolute",
+    left: 0,
+    top: 0,
     transformOrigin: "left top",
   },
   row: {

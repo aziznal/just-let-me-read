@@ -1,4 +1,4 @@
-import type { Schema_ReadingLocation } from "@jlmr/shared/modules/reader/schemas/reading-location";
+import type { Schema_ReadingLocation } from "../reader/schemas/reading-location";
 
 export const constants_openingSpot = {
   // Where a book with no saved spot opens.
@@ -30,4 +30,9 @@ export const constants_jumpGuard = {
 export const constants_lastRead = {
   // The library waits this long at most for the server's last read.
   REQUEST_TIMEOUT_MS: 10 * 1000,
+};
+
+export const constants_saveSpot = {
+  // The "Save spot" button shows Saved or Not saved for this long, then its plain label again.
+  RESULT_MS: 3 * 1000,
 };

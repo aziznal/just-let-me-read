@@ -84,10 +84,10 @@ The phone reaches the Mac only through `adb reverse`. Metro normally puts the Ma
 
 1. On the phone, open Developer options → Wireless debugging → "Pair device with pairing code". Pair from the Mac with `adb pair <ip>:<pairing-port> <code>`.
 2. Connect with `adb connect <ip>:<port>`, using the port on the main Wireless debugging screen. `adb devices` lists the phone.
-3. Install the development build with `pnpm android`. With the emulator also connected, Expo asks which device to use.
+3. Build and install the development build with `pnpm android:install --device <phone model>`, such as `--device SM_S928B`. The build starts no Metro.
 4. Forward the ports: `ANDROID_SERIAL=<phone id from adb devices> pnpm android:reverse`. `ANDROID_SERIAL` picks the device when several are connected.
-5. Stop the Metro that `pnpm android` started, and run `pnpm start:device`.
-6. Open the app on the phone. The launcher lists Metro at `http://localhost:<JLMR_METRO_PORT>`.
+5. Start Metro with `pnpm start:device`.
+6. Open the app on Metro with `ANDROID_SERIAL=<phone id> pnpm android:open`. A running app reloads from Metro.
 
 The phone drops the `adb reverse` ports when wireless debugging disconnects, for example after a long screen lock. Repeat steps 2 and 4.
 
@@ -101,6 +101,8 @@ A development build installed before Metro moved to `JLMR_METRO_PORT` still look
 |----|--------|------|
 | 4 | `pnpm android` | `expo run:android`: build and run the development build, with Metro on `JLMR_METRO_PORT`. |
 | 8 | `pnpm android:release` | `expo run:android --variant release`: build and install a release build. The JavaScript is bundled into the app and dev-mode checks are off, so the app runs closer to real speed. Needs no Metro. Installs over the development build, and `pnpm android` switches back. |
+| 14 | `pnpm android:install` | `expo run:android --no-bundler`: build and install the development build without starting Metro. Pass `--device <model>` to pick a device. |
+| 15 | `pnpm android:open` | Open the development build on Metro at `localhost:JLMR_METRO_PORT`, through `adb`. Set `ANDROID_SERIAL` to pick a device. |
 | 5 | `pnpm start` | `expo start --tunnel`: start Metro only, on `JLMR_METRO_PORT`. |
 | 9 | `pnpm android:reverse` | `adb reverse` on `JLMR_SERVER_PORT`, `JLMR_METRO_PORT` and `JLMR_MINIO_PORT`, so the device reaches the server, Metro and MinIO on the Mac as `localhost`. Uploads and downloads go straight to MinIO through presigned URLs. Run once per emulator start or device connection. |
 | 13 | `pnpm start:device` | `expo start --dev-client --localhost`: start Metro only, with bundle URLs on `localhost` so they go through `adb reverse`. Use for a phone on wireless debugging. |

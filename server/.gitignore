@@ -3,3 +3,6 @@ node_modules/
 .tanstack/
 .nitro/
 dist/
+
+# Generated from shared/src/design-tokens/tokens.ts by `pnpm tokens:generate`.
+src/lib/design-tokens/theme.css

@@ -1,9 +1,9 @@
+import { constants_lastRead } from "@jlmr/shared/modules/tracking/constants";
 import { err, ok, tryCatch } from "@jlmr/shared/result";
 
 import type { orpcClient } from "@/integrations/orpc/client";
 import { withTimeout } from "@/lib/with-timeout";
 
-import { constants_lastRead } from "../constants";
 
 /** The book last read on any device, from the server (LS6). */
 export async function service_lastRead_get(ctx: { orpc: typeof orpcClient }) {

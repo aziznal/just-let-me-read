@@ -1,9 +1,9 @@
 import type { Schema_User } from "@jlmr/shared/modules/auth/schemas/user";
+import { constants_serverTrackingSender } from "@jlmr/shared/modules/tracking/constants";
 
 import { appDb } from "@/integrations/drizzle/drizzle-client";
 import { orpcClient } from "@/integrations/orpc/client";
 
-import { constants_serverTrackingSender } from "./constants";
 import { service_serverTracking_send } from "./services/send-server-tracking";
 
 let running: Promise<boolean> | null = null;

@@ -3,18 +3,18 @@ import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
 type ReaderNoteProps = {
   text: string;
-  action: { label: string; onPress: () => void } | null;
+  actions: { label: string; onPress: () => void }[];
 };
 
-export function ReaderNote({ text, action }: ReaderNoteProps) {
+export function ReaderNote({ text, actions }: ReaderNoteProps) {
   return (
     <Animated.View entering={FadeIn} exiting={FadeOut} style={styles.note}>
       <Text style={styles.text}>{text}</Text>
-      {action !== null && (
-        <Pressable onPress={action.onPress} accessibilityRole="button" style={styles.action}>
+      {actions.map((action) => (
+        <Pressable key={action.label} onPress={action.onPress} accessibilityRole="button" style={styles.action}>
           <Text style={styles.actionText}>{action.label}</Text>
         </Pressable>
-      )}
+      ))}
     </Animated.View>
   );
 }

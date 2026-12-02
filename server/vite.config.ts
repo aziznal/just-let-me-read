@@ -1,5 +1,6 @@
 import path from "node:path";
 
+import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
@@ -22,6 +23,7 @@ export default defineConfig(async ({ command, mode }) => {
     // tanstackStart() comes before viteReact(), as the TanStack Start setup requires.
     // nitro() builds a Node server into .output/ for the Docker image (PROJECT.md D17).
     // Docs: https://tanstack.com/start/latest/docs/framework/react/guide/hosting
-    plugins: [tanstackStart(), nitro({ preset: "node-server" }), viteReact()],
+    // Docs: https://tailwindcss.com/docs/installation/using-vite
+    plugins: [tailwindcss(), tanstackStart(), nitro({ preset: "node-server" }), viteReact()],
   };
 });

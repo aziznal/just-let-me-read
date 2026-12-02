@@ -1,20 +1,21 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
-import type { AxisMode } from "./PageList";
+import { JlmrIconSettings } from "@/lib/design-tokens/icons/JlmrIconSettings";
+import { type SaveSpotStatus, saveSpotStatus_label } from "@/modules/tracking/use-save-spot";
 
 // Placeholder toolbar. It collects reader controls until the reader gets a real design.
 
-const AXIS_OPTIONS: { mode: AxisMode; label: string }[] = [
-  { mode: "free", label: "Free" },
-  { mode: "auto", label: "Auto" },
-  { mode: "horizontal", label: "Horizontal" },
-  { mode: "vertical", label: "Vertical" },
-];
+// How long the toolbar takes to slide in or out, in ms.
+const SLIDE_MS = 200;
 
 type ReaderToolbarProps = {
-  axisMode: AxisMode;
-  onAxisModeChange: (mode: AxisMode) => void;
+  /** Whether the toolbar is in view. A hidden toolbar slides up out of view. */
+  shown: boolean;
+  title: string;
+  /** Leaves the reader for the library. */
+  onBack: () => void;
   /** Zero-based index of the page at the top of the viewport. */
   currentPage: number;
   pageCount: number;
@@ -24,26 +25,38 @@ type ReaderToolbarProps = {
   zoom: number;
   onFitWidth: () => void;
   onFitMargins: () => void;
-  darkMode: boolean;
-  onDarkModeChange: (darkMode: boolean) => void;
+  onShowSettings: () => void;
   /** Opens the device list. Null hides the button, for example when signed out. */
   onShowDevices: (() => void) | null;
+  saveSpotStatus: SaveSpotStatus;
+  /** Sends the current spot to the server now. Null hides the button, for example when signed out. */
+  onSaveSpot: (() => void) | null;
 };
 
+/**
+ * The reader's controls, floating over the top of the pages. The toolbar slides up out of view when
+ * hidden, so the pages never move when the toolbar shows or hides (card 17).
+ */
 export function ReaderToolbar({
-  axisMode,
-  onAxisModeChange,
+  shown,
+  title,
+  onBack,
   currentPage,
   pageCount,
   onGoToPage,
   zoom,
   onFitWidth,
   onFitMargins,
-  darkMode,
-  onDarkModeChange,
+  onShowSettings,
   onShowDevices,
+  saveSpotStatus,
+  onSaveSpot,
 }: ReaderToolbarProps) {
   const [pageInput, setPageInput] = useState("");
+  const height = useSharedValue(0);
+  const slide = useAnimatedStyle(() => ({
+    transform: [{ translateY: withTiming(shown ? 0 : -height.get(), { duration: SLIDE_MS }) }],
+  }));
 
   function submitPage() {
     const pageNumber = Number.parseInt(pageInput, 10);
@@ -54,7 +67,12 @@ export function ReaderToolbar({
   }
 
   return (
-    <View style={styles.toolbar}>
+    <Animated.View
+      style={[styles.toolbar, slide]}
+      // A hidden toolbar lets taps through to the pages.
+      pointerEvents={shown ? "auto" : "none"}
+      onLayout={(event) => height.set(event.nativeEvent.layout.height)}
+    >
       {/* Scrolls sideways when the controls are wider than the screen, as on a phone. "handled"
           lets a button take the tap while the page field still has the keyboard open. */}
       <ScrollView
@@ -63,25 +81,12 @@ export function ReaderToolbar({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.controls}
       >
-        <Text style={styles.label}>Pan</Text>
-        <View style={styles.segments}>
-          {AXIS_OPTIONS.map(({ mode, label }) => {
-            const selected = mode === axisMode;
-            return (
-              <Pressable
-                key={mode}
-                onPress={() => onAxisModeChange(mode)}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                style={[styles.segment, selected && styles.segmentSelected]}
-              >
-                <Text style={selected && styles.segmentTextSelected}>
-                  {label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <Pressable onPress={onBack} accessibilityRole="button" style={styles.button}>
+          <Text>Library</Text>
+        </Pressable>
+        <Text style={[styles.label, styles.title]} numberOfLines={1}>
+          {title}
+        </Text>
 
         <Text style={[styles.label, styles.groupLabel]}>Page</Text>
         <TextInput
@@ -113,31 +118,41 @@ export function ReaderToolbar({
         </Pressable>
         <Text style={styles.zoomReadout}>{Math.round(zoom * 100)}%</Text>
 
-        <Pressable
-          onPress={() => onDarkModeChange(!darkMode)}
-          accessibilityRole="switch"
-          accessibilityState={{ checked: darkMode }}
-          style={[
-            styles.button,
-            styles.groupLabel,
-            darkMode && styles.segmentSelected,
-          ]}
-        >
-          <Text style={darkMode && styles.segmentTextSelected}>Dark</Text>
-        </Pressable>
 
+        {onSaveSpot !== null && (
+          <Pressable
+            onPress={onSaveSpot}
+            accessibilityRole="button"
+            style={[styles.button, styles.groupLabel, styles.saveSpot]}
+          >
+            <Text>{saveSpotStatus_label(saveSpotStatus)}</Text>
+          </Pressable>
+        )}
         {onShowDevices !== null && (
-          <Pressable onPress={onShowDevices} accessibilityRole="button" style={styles.button}>
+          <Pressable onPress={onShowDevices} accessibilityRole="button" style={[styles.button, styles.groupLabel]}>
             <Text>Devices</Text>
           </Pressable>
         )}
+        <Pressable
+          onPress={onShowSettings}
+          accessibilityRole="button"
+          accessibilityLabel="Settings"
+          style={styles.button}
+        >
+          <JlmrIconSettings />
+        </Pressable>
       </ScrollView>
-    </View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   toolbar: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    elevation: 4,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: "#a3a3a3",
     backgroundColor: "#ffffff",
@@ -152,25 +167,12 @@ const styles = StyleSheet.create({
   label: {
     fontWeight: "600",
   },
+  title: {
+    maxWidth: 320,
+    marginLeft: 8,
+  },
   groupLabel: {
     marginLeft: 16,
-  },
-  segments: {
-    flexDirection: "row",
-    borderWidth: 1,
-    borderColor: "#a3a3a3",
-    borderRadius: 6,
-    overflow: "hidden",
-  },
-  segment: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  segmentSelected: {
-    backgroundColor: "#262626",
-  },
-  segmentTextSelected: {
-    color: "#ffffff",
   },
   button: {
     paddingHorizontal: 12,
@@ -178,6 +180,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#a3a3a3",
     borderRadius: 6,
+  },
+  // Wide enough for the longest label, so the toolbar does not shift while the label changes.
+  saveSpot: {
+    minWidth: 96,
+    alignItems: "center",
   },
   zoomReadout: {
     minWidth: 48,

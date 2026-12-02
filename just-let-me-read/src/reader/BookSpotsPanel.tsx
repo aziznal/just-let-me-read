@@ -1,8 +1,5 @@
-import {
-  jlmrDate_isoInstantNow,
-  jlmrDate_msBetween,
-  type Schema_JlmrDate_IsoInstant,
-} from "@jlmr/shared/date-and-time/iso-instant";
+import type { Schema_JlmrDate_IsoInstant } from "@jlmr/shared/date-and-time/iso-instant";
+import { jlmrDate_timeAgo } from "@jlmr/shared/date-and-time/time-ago";
 import type { Schema_Device } from "@jlmr/shared/modules/device/schemas/device";
 import type { Schema_ReadingLocation } from "@jlmr/shared/modules/reader/schemas/reading-location";
 import { useEffect, useState } from "react";
@@ -98,7 +95,7 @@ export function BookSpotsPanel({ contentHash, currentPage, onGoToSpot, onClose }
                 <Text style={styles.device}>{spot.deviceName}</Text>
                 <Text>p. {spot.location.page + 1}</Text>
               </View>
-              <Text style={styles.detail}>{timeAgo(spot.endedAt)}</Text>
+              <Text style={styles.detail}>{jlmrDate_timeAgo(spot.endedAt)}</Text>
             </Pressable>
           ))}
       </ScrollView>
@@ -106,14 +103,6 @@ export function BookSpotsPanel({ contentHash, currentPage, onGoToSpot, onClose }
   );
 }
 
-function timeAgo(at: Schema_JlmrDate_IsoInstant): string {
-  const minutes = Math.floor(jlmrDate_msBetween(at, jlmrDate_isoInstantNow()) / 60_000);
-  if (minutes < 1) return "Just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
-  return `${Math.floor(hours / 24)} d ago`;
-}
 
 const styles = StyleSheet.create({
   panel: {
