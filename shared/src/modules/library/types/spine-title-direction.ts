@@ -1,3 +1,5 @@
+import { exhaustiveGuard } from "../../../result";
+
 /**
  * Which way a spine's title reads.
  * - `down`: top to bottom, as on most English books.
@@ -16,4 +18,15 @@ export function getSpineTitleDirections(): readonly [SpineTitleDirection] {
 
 export function isSpineTitleDirection(value: string): value is SpineTitleDirection {
   return getSpineTitleDirections().includes(value as SpineTitleDirection);
+}
+
+export function spineTitleDirection_label(value: SpineTitleDirection): string {
+  switch (value) {
+    case SpineTitleDirections.Down:
+      return "Top to bottom";
+    case SpineTitleDirections.Up:
+      return "Bottom to top";
+    default:
+      return exhaustiveGuard(value);
+  }
 }

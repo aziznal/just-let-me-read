@@ -1,3 +1,5 @@
+import { exhaustiveGuard } from "../../../result";
+
 /**
  * The typeface of titles on covers and spines.
  */
@@ -15,4 +17,17 @@ export function getCoverFonts(): readonly [CoverFont] {
 
 export function isCoverFont(value: string): value is CoverFont {
   return getCoverFonts().includes(value as CoverFont);
+}
+
+export function coverFont_label(value: CoverFont): string {
+  switch (value) {
+    case CoverFonts.Serif:
+      return "Serif";
+    case CoverFonts.Sans:
+      return "Sans";
+    case CoverFonts.Mono:
+      return "Mono";
+    default:
+      return exhaustiveGuard(value);
+  }
 }

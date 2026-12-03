@@ -1,3 +1,5 @@
+import { exhaustiveGuard } from "../../../result";
+
 /**
  * How the cover colors are chosen from each book's hue.
  * - `varied`: a mix of dark and light covers.
@@ -20,4 +22,19 @@ export function getCoverPalettes(): readonly [CoverPalette] {
 
 export function isCoverPalette(value: string): value is CoverPalette {
   return getCoverPalettes().includes(value as CoverPalette);
+}
+
+export function coverPalette_label(value: CoverPalette): string {
+  switch (value) {
+    case CoverPalettes.Varied:
+      return "Varied";
+    case CoverPalettes.Deep:
+      return "Deep";
+    case CoverPalettes.Pastel:
+      return "Pastel";
+    case CoverPalettes.Mono:
+      return "One color";
+    default:
+      return exhaustiveGuard(value);
+  }
 }

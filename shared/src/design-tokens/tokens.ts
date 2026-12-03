@@ -16,10 +16,29 @@ const color = {
   /** A note floating over the pages, such as "Jumped from p. 12". */
   overlay: { light: "#262626", dark: "#e5e5e5" },
   overlayFg: { light: "#ffffff", dark: "#171717" },
+  /** Dims the page behind a dialog, so the dialog stands out. Black in both themes, used at partial opacity. */
+  scrim: { light: "#000000", dark: "#000000" },
+  /** A dialog or popup, lifted one step above the page. */
+  raised: { light: "#ffffff", dark: "#1f1f1f" },
   /** Behind a PDF page while it draws. Dark mode inverts the drawn page, so paper stays white. */
   paper: { light: "#ffffff", dark: "#ffffff" },
   danger: { light: "#dc2626", dark: "#f87171" },
   dangerFg: { light: "#ffffff", dark: "#0a0a0a" },
+  /** The library's highlight, such as the main button, the chosen item and progress bars. */
+  accent: { light: "#b75131", dark: "#ee8f63" },
+  accentFg: { light: "#ffffff", dark: "#1e130e" },
+  /** Behind a chosen item, such as the selected book in a list. */
+  accentSoft: { light: "#ffe9dd", dark: "#482a1d" },
+  /** The bookshelf's boards. */
+  wood: { light: "#875f3e", dark: "#573b28" },
+  /** The lit front edge of a bookshelf board. */
+  woodLight: { light: "#a98262", dark: "#7a5639" },
+  /** The bookshelf's frame. */
+  woodDark: { light: "#523623", dark: "#341e12" },
+  /** Inside the bookshelf, behind the books. */
+  shelfBack: { light: "#e6dcd0", dark: "#201914" },
+  /** The reading ribbon on a book in progress. */
+  ribbon: { light: "#b02a2d", dark: "#b02a2d" },
 } as const;
 
 // Size and line height in px.

@@ -12,7 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
-import { Route as AppLabLibraryRouteImport } from './routes/_app/lab.library'
+import { Route as AppLookRouteImport } from './routes/_app/look'
 import { Route as AppReaderContentHashRouteImport } from './routes/_app/reader.$contentHash'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiRpcSplatRouteImport } from './routes/api/rpc/$'
@@ -31,9 +31,9 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
-const AppLabLibraryRoute = AppLabLibraryRouteImport.update({
-  id: '/lab/library',
-  path: '/lab/library',
+const AppLookRoute = AppLookRouteImport.update({
+  id: '/look',
+  path: '/look',
   getParentRoute: () => AppRoute,
 } as any)
 const AppReaderContentHashRoute = AppReaderContentHashRouteImport.update({
@@ -55,15 +55,15 @@ const ApiRpcSplatRoute = ApiRpcSplatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/sign-in': typeof SignInRoute
-  '/lab/library': typeof AppLabLibraryRoute
+  '/look': typeof AppLookRoute
   '/reader/$contentHash': typeof AppReaderContentHashRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/rpc/$': typeof ApiRpcSplatRoute
 }
 export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
+  '/look': typeof AppLookRoute
   '/': typeof AppIndexRoute
-  '/lab/library': typeof AppLabLibraryRoute
   '/reader/$contentHash': typeof AppReaderContentHashRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/rpc/$': typeof ApiRpcSplatRoute
@@ -72,8 +72,8 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/sign-in': typeof SignInRoute
+  '/_app/look': typeof AppLookRoute
   '/_app/': typeof AppIndexRoute
-  '/_app/lab/library': typeof AppLabLibraryRoute
   '/_app/reader/$contentHash': typeof AppReaderContentHashRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/rpc/$': typeof ApiRpcSplatRoute
@@ -83,15 +83,15 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/sign-in'
-    | '/lab/library'
+    | '/look'
     | '/reader/$contentHash'
     | '/api/auth/$'
     | '/api/rpc/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/sign-in'
+    | '/look'
     | '/'
-    | '/lab/library'
     | '/reader/$contentHash'
     | '/api/auth/$'
     | '/api/rpc/$'
@@ -99,8 +99,8 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/sign-in'
+    | '/_app/look'
     | '/_app/'
-    | '/_app/lab/library'
     | '/_app/reader/$contentHash'
     | '/api/auth/$'
     | '/api/rpc/$'
@@ -136,11 +136,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/lab/library': {
-      id: '/_app/lab/library'
-      path: '/lab/library'
-      fullPath: '/lab/library'
-      preLoaderRoute: typeof AppLabLibraryRouteImport
+    '/_app/look': {
+      id: '/_app/look'
+      path: '/look'
+      fullPath: '/look'
+      preLoaderRoute: typeof AppLookRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/reader/$contentHash': {
@@ -168,14 +168,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppLookRoute: typeof AppLookRoute
   AppIndexRoute: typeof AppIndexRoute
-  AppLabLibraryRoute: typeof AppLabLibraryRoute
   AppReaderContentHashRoute: typeof AppReaderContentHashRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppLookRoute: AppLookRoute,
   AppIndexRoute: AppIndexRoute,
-  AppLabLibraryRoute: AppLabLibraryRoute,
   AppReaderContentHashRoute: AppReaderContentHashRoute,
 }
 
