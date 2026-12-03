@@ -187,6 +187,22 @@ A value that only one call site needs is the owner's call. Ask before writing th
 
 The reader's dark mode inverts the page images (PROJECT.md D5). The app chrome around the pages takes its dark colors from T1.
 
+## Small screens and extreme content
+
+Every screen works at the smallest width the app supports and with the most awkward content a reader can create. A layout checked only on a laptop with short titles breaks on a phone or with a long title, and the reader finds the break first.
+
+| Id | Check | Rule |
+|----|-------|------|
+| S1 | Narrow width | The web app works at 320 px wide. The Android app works on a phone in portrait. Nothing scrolls sideways, and nothing is cut off at the edge. |
+| S2 | Wide width | The web app works at 1920 px wide. Content keeps a readable width instead of stretching. |
+| S3 | Long text | A title, a shelf name or a file name of 200 characters, and a single word of 60 characters with no spaces, wrap or end in "…". Long text never pushes a control off screen. |
+| S4 | Counts | A screen works with 0 items, 1 item and 500 items. A number such as a page count of 9999 fits its box. |
+| S5 | Large text | The Android app works with the system font size at its largest setting. |
+| S6 | Floating parts | A note, toolbar, popup or strip that floats over the page has a maximum width of the screen minus a margin. Centering with `left-1/2` and a translate limits the box to half the screen, so a floating part uses `inset-x-*` with `mx-auto w-fit` instead. |
+| S7 | Crowded bars | A bar with more controls than fit at 320 px moves the extra controls into a "⋯" menu below a breakpoint. |
+
+Checking a change means checking S1 to S7 for every screen the change touches. The report to the owner names the widths and the content cases that were checked, and names the ones that were skipped.
+
 ## Comments
 
 The default is delete. Keep a comment only when the code cannot say the same thing, and put it on the line it is about. Comments are written in sentence case.

@@ -19,7 +19,8 @@ The owner wants a hands-on development experience. The owner writes code too and
 6. **Report faithfully.** Say what ran, what passed, what failed, and what was skipped.
 7. **No commits or pushes** unless the owner asks.
 8. **Use pnpm, never npx.** Give commands as `pnpm <bin>` or `pnpm dlx <pkg>`. Prefer the `package.json` scripts where one exists.
-9. **Keep setup docs runnable.** When a step changes how the app is set up or run, update the app README and `package.json` scripts in the same change.
+9. **Check small screens and extreme content.** Every UI change passes the checks in [CONVENTIONS.md, Small screens and extreme content](./CONVENTIONS.md#small-screens-and-extreme-content) before the change counts as done. The report names which widths and content cases were checked.
+10. **Keep setup docs runnable.** When a step changes how the app is set up or run, update the app README and `package.json` scripts in the same change.
 
 ## How to write to the owner
 
