@@ -47,6 +47,7 @@ export function libraryEntries_merge(args: {
         furthestPage: null,
         lastReadAt: null,
         shelfId: null,
+        shelvedAt: null,
         uploadedAt: null,
       }),
       local: book,

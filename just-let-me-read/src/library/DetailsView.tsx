@@ -4,6 +4,7 @@ import { Pressable, SectionList, StyleSheet, Text, View } from "react-native";
 
 import { JlmrIconEllipsis } from "@/lib/design-tokens/icons/JlmrIconEllipsis";
 
+import { DraggableBook, ShelfDropZone } from "./book-drag";
 import { BookCover } from "./BookCover";
 import { BookProgressBar } from "./BookProgressBar";
 import { libraryColors } from "./library-colors";
@@ -22,7 +23,11 @@ export function DetailsView(props: LibraryViewProps) {
       refreshControl={props.refreshControl}
       stickySectionHeadersEnabled={false}
       contentContainerStyle={{ paddingBottom: props.bottomPadding }}
-      renderSectionHeader={({ section }) => <ShelfTitle shelf={section.shelf} />}
+      renderSectionHeader={({ section }) => (
+        <ShelfDropZone zoneKey={section.key} shelf={section.shelf}>
+          <ShelfTitle shelf={section.shelf} onEditShelves={props.onEditShelves} />
+        </ShelfDropZone>
+      )}
       renderSectionFooter={({ section }) =>
         section.data.length === 0 ? <Text style={styles.empty}>This shelf is empty.</Text> : null
       }
@@ -30,14 +35,10 @@ export function DetailsView(props: LibraryViewProps) {
         const entry = props.entries.get(book.contentHash);
         if (entry === undefined) return null;
         return (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => props.onOpen(entry)}
-            onLongPress={() => props.onActions(entry)}
-            style={({ pressed }) => [styles.row, pressed && styles.pressed, entry.local === null && styles.dimmed]}
-          >
-            <BookCover book={book} width={44} />
-            <View style={styles.text}>
+          <View style={[styles.row, entry.local === null && styles.dimmed]}>
+            <DraggableBook entry={entry} style={styles.book}>
+              <BookCover book={book} width={44} />
+              <View style={styles.text}>
               <Text style={styles.title} numberOfLines={2}>
                 {book.title}
               </Text>
@@ -49,7 +50,8 @@ export function DetailsView(props: LibraryViewProps) {
                   <BookProgressBar value={libraryBook_progress(book) ?? 0} />
                 </View>
               )}
-            </View>
+              </View>
+            </DraggableBook>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`More actions for ${book.title}`}
@@ -59,7 +61,7 @@ export function DetailsView(props: LibraryViewProps) {
             >
               <JlmrIconEllipsis />
             </Pressable>
-          </Pressable>
+          </View>
         );
       }}
     />
@@ -74,8 +76,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
-  pressed: {
-    backgroundColor: libraryColors.surface,
+  book: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
   },
   dimmed: {
     opacity: 0.6,

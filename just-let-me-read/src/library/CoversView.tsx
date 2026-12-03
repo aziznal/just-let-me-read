@@ -1,12 +1,12 @@
 import { type LibraryBook, libraryBook_progress } from "@jlmr/shared/modules/library/library-book";
 import { LibraryShelfKinds } from "@jlmr/shared/modules/library/types/library-shelf-kind";
 import { useMemo, useState } from "react";
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { FlatList, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { DraggableBook, ShelfDropZone } from "./book-drag";
 import { BookCover } from "./BookCover";
 import { BookProgressBar } from "./BookProgressBar";
 import { libraryColors } from "./library-colors";
-import type { LibraryEntry } from "./library-entry";
 import type { LibraryViewProps } from "./library-view-props";
 import { ShelfTitle } from "./ShelfTitle";
 
@@ -18,8 +18,8 @@ const RECENT_COVER = 132;
 type CoverRow =
   | { kind: "title"; key: string; shelf: LibraryViewProps["shelves"][number] }
   | { kind: "recent"; key: string; books: LibraryBook[] }
-  | { kind: "grid"; key: string; books: LibraryBook[] }
-  | { kind: "empty"; key: string };
+  | { kind: "grid"; key: string; shelf: LibraryViewProps["shelves"][number]; books: LibraryBook[] }
+  | { kind: "empty"; key: string; shelf: LibraryViewProps["shelves"][number] };
 
 /** The library as covers: "Recently read" as a sideways row, every other shelf as a grid. */
 export function CoversView(props: LibraryViewProps) {
@@ -30,21 +30,16 @@ export function CoversView(props: LibraryViewProps) {
     const result: CoverRow[] = [];
     for (const shelf of props.shelves) {
       result.push({ kind: "title", key: `title-${shelf.key}`, shelf });
-      if (shelf.books.length === 0) result.push({ kind: "empty", key: `empty-${shelf.key}` });
+      if (shelf.books.length === 0) result.push({ kind: "empty", key: `empty-${shelf.key}`, shelf });
       else if (shelf.kind === LibraryShelfKinds.Recent) result.push({ kind: "recent", key: "recent", books: shelf.books });
       else {
         for (let start = 0; start < shelf.books.length; start += columns) {
-          result.push({ kind: "grid", key: `grid-${shelf.key}-${start}`, books: shelf.books.slice(start, start + columns) });
+          result.push({ kind: "grid", key: `grid-${shelf.key}-${start}`, shelf, books: shelf.books.slice(start, start + columns) });
         }
       }
     }
     return result;
   }, [props.shelves, columns]);
-
-  const press = (entry: LibraryEntry) => ({
-    onPress: () => props.onOpen(entry),
-    onLongPress: () => props.onActions(entry),
-  });
 
   return (
     <FlatList
@@ -56,9 +51,17 @@ export function CoversView(props: LibraryViewProps) {
       renderItem={({ item }) => {
         switch (item.kind) {
           case "title":
-            return <ShelfTitle shelf={item.shelf} />;
+            return (
+              <ShelfDropZone zoneKey={item.key} shelf={item.shelf}>
+                <ShelfTitle shelf={item.shelf} onEditShelves={props.onEditShelves} />
+              </ShelfDropZone>
+            );
           case "empty":
-            return <Text style={styles.empty}>This shelf is empty.</Text>;
+            return (
+              <ShelfDropZone zoneKey={item.key} shelf={item.shelf}>
+                <Text style={styles.empty}>This shelf is empty. Drag a book here, or use “Move to shelf”.</Text>
+              </ShelfDropZone>
+            );
           case "recent":
             return (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recent}>
@@ -66,7 +69,7 @@ export function CoversView(props: LibraryViewProps) {
                   const entry = props.entries.get(book.contentHash);
                   if (entry === undefined) return null;
                   return (
-                    <Pressable key={book.contentHash} accessibilityRole="button" style={{ width: RECENT_COVER }} {...press(entry)}>
+                    <DraggableBook key={book.contentHash} entry={entry} style={{ width: RECENT_COVER }}>
                       <BookCover book={book} width={RECENT_COVER} />
                       <View style={styles.recentProgress}>
                         <BookProgressBar value={libraryBook_progress(book) ?? 0} />
@@ -77,33 +80,27 @@ export function CoversView(props: LibraryViewProps) {
                       <Text style={styles.status} numberOfLines={1}>
                         {props.statusOf(entry)}
                       </Text>
-                    </Pressable>
+                    </DraggableBook>
                   );
                 })}
               </ScrollView>
             );
           case "grid":
             return (
-              <View style={styles.grid}>
+              <ShelfDropZone zoneKey={item.key} shelf={item.shelf} style={styles.grid}>
                 {item.books.map((book) => {
                   const entry = props.entries.get(book.contentHash);
                   if (entry === undefined) return null;
                   return (
-                    <Pressable
-                      key={book.contentHash}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${book.title}. ${props.statusOf(entry)}`}
-                      style={{ width: coverWidth, opacity: entry.local === null ? 0.6 : 1 }}
-                      {...press(entry)}
-                    >
+                    <DraggableBook key={book.contentHash} entry={entry} style={{ width: coverWidth, opacity: entry.local === null ? 0.6 : 1 }}>
                       <BookCover book={book} width={coverWidth} />
                       <Text style={styles.title} numberOfLines={2}>
                         {book.title}
                       </Text>
-                    </Pressable>
+                    </DraggableBook>
                   );
                 })}
-              </View>
+              </ShelfDropZone>
             );
         }
       }}

@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { libraryColors } from "./library-colors";
 import { Sheet, SheetItem } from "./Sheet";
 
-/** The header's "⋯" menu: the order of books, sync and sign out. */
+/** The header's "⋯" menu: the order of books, sync, shelves, the library look and sign out. */
 export function LibraryMenuSheet(props: {
   visible: boolean;
   onClose: () => void;
@@ -13,6 +13,9 @@ export function LibraryMenuSheet(props: {
   /** Null when signed out, because there is nothing to sync with. */
   onSync: (() => void) | null;
   syncing: boolean;
+  /** Null when signed out, because shelves and the look live on the server. */
+  onEditShelves: (() => void) | null;
+  onLook: (() => void) | null;
   onSignOut: () => void;
 }) {
   const close = (action: () => void) => () => {
@@ -34,6 +37,9 @@ export function LibraryMenuSheet(props: {
       {props.onSync !== null && (
         <SheetItem label={props.syncing ? "Syncing…" : "Sync"} disabled={props.syncing} onPress={close(props.onSync)} />
       )}
+      {props.onEditShelves !== null && <SheetItem label="Edit shelves" onPress={close(props.onEditShelves)} />}
+      {props.onLook !== null && <SheetItem label="Library look" onPress={close(props.onLook)} />}
+      <View style={styles.separator} />
       <SheetItem label="Sign out" onPress={close(props.onSignOut)} />
     </Sheet>
   );

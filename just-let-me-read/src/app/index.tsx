@@ -1,13 +1,13 @@
+import { jlmrDate_isoInstantNow } from "@jlmr/shared/date-and-time/iso-instant";
 import * as DocumentPicker from "expo-document-picker";
 import { Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { authClient } from "@/integrations/better-auth/client";
 import { appDb } from "@/integrations/drizzle/drizzle-client";
 import { orpcClient } from "@/integrations/orpc/client";
-import { service_device_get } from "@/modules/device/services/get-device";
 import {
   bookDownloader_allowMobileData,
   bookDownloader_declineMobileData,
@@ -15,6 +15,7 @@ import {
   bookDownloader_request,
 } from "@/modules/library/book-downloader";
 import { bookUploadSender_request } from "@/modules/library/book-upload-sender";
+import { service_serverShelves_create } from "@/modules/library/services/create-server-shelf";
 import { service_serverLibrary_deleteBook } from "@/modules/library/services/delete-server-book";
 import { service_bookSync_listStates } from "@/modules/library/services/list-book-sync-states";
 import { service_serverLibrary_load } from "@/modules/library/services/load-server-library";
@@ -24,14 +25,13 @@ import { type BookSyncState, BookSyncStates } from "@/modules/library/types/book
 import { type SyncNowOutcome, SyncNowOutcomes } from "@/modules/library/types/sync-now-outcome";
 import { useBookDownloader } from "@/modules/library/use-book-download-sync";
 import { useBookUploads } from "@/modules/library/use-book-upload-sync";
-import { service_lastRead_get } from "@/modules/tracking/services/get-last-read";
-import { service_localTracking_getLastRead } from "@/modules/tracking/services/get-local-tracking-last-read";
 import { serverTrackingSender_requestAndWait } from "@/modules/tracking/server-tracking-sender";
 import { JlmrIconEllipsis } from "@/lib/design-tokens/icons/JlmrIconEllipsis";
 
 import { type Schema_User, schema_user } from "@jlmr/shared/modules/auth/schemas/user";
 import {
   type LibraryBook,
+  libraryBook_matches,
   libraryBook_pagesLeft,
   libraryBook_percent,
   libraryBook_state,
@@ -41,13 +41,11 @@ import { schema_libraryLook } from "@jlmr/shared/modules/library/schemas/library
 import type { Schema_Shelf } from "@jlmr/shared/modules/library/schemas/shelf";
 import { type BookOrder, BookOrders } from "@jlmr/shared/modules/library/types/book-order";
 import { BookProgressStates } from "@jlmr/shared/modules/library/types/book-progress-state";
-import { LibraryShelfKinds } from "@jlmr/shared/modules/library/types/library-shelf-kind";
 import { type LibraryView, LibraryViews } from "@jlmr/shared/modules/library/types/library-view";
-import { lastRead_pick } from "@jlmr/shared/modules/tracking/last-read";
 import { type ErrValue, exhaustiveGuard, type OkValue } from "@jlmr/shared/result";
 
+import { BookDragProvider } from "../library/book-drag";
 import { BookActionsSheet } from "../library/BookActionsSheet";
-import { ContinueReadingRow } from "../library/ContinueReadingRow";
 import { CoversView } from "../library/CoversView";
 import { DetailsView } from "../library/DetailsView";
 import { DownloadBanner } from "../library/DownloadBanner";
@@ -60,6 +58,7 @@ import { LibraryMenuSheet } from "../library/LibraryMenuSheet";
 import { LibraryNotice } from "../library/LibraryNotice";
 import { LibraryViewBar } from "../library/LibraryViewBar";
 import { ShelfView } from "../library/ShelfView";
+import { ShelvesSheet } from "../library/ShelvesSheet";
 import { formatMegabytes } from "../library/format-megabytes";
 import { useSyncNow } from "../library/use-sync-now";
 import type { Schema_LibraryBook } from "../modules/library/schemas/library-book";
@@ -73,7 +72,6 @@ export default function Library() {
   const [notice, setNotice] = useState<string | null>(null);
   const dismissNotice = useCallback(() => setNotice(null), []);
   const showSyncOutcome = useCallback((outcome: SyncNowOutcome) => setNotice(syncOutcomeMessage(outcome)), []);
-  const [continueReading, setContinueReading] = useState<ReturnType<typeof lastRead_pick<Schema_LibraryBook>>>(null);
   const { data: session } = authClient.useSession();
   const userId = schema_user.shape.id.safeParse(session?.user.id).data ?? null;
   const downloader = useBookDownloader();
@@ -82,9 +80,11 @@ export default function Library() {
   const { syncing, syncNow } = useSyncNow(userId, showSyncOutcome);
   const [view, setView] = useState<LibraryView>(LibraryViews.Shelf);
   const [order, setOrder] = useState<BookOrder>(BookOrders.Recent);
+  const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [actionsFor, setActionsFor] = useState<LibraryEntry | null>(null);
   const [editing, setEditing] = useState<LibraryEntry | null>(null);
+  const [editingShelves, setEditingShelves] = useState(false);
   // Kept with the user they belong to, so a second account never sees the first one's labels.
   const [syncStates, setSyncStates] = useState<{
     userId: Schema_User["id"];
@@ -116,46 +116,14 @@ export default function Library() {
     setServer({ ...loaded, userId });
   }, [userId]);
 
-  // Runs on every visit, so the "Continue reading" row and the progress are fresh after closing a book.
+  // Runs on every visit, so the progress is fresh after closing a book.
   useFocusEffect(
     useCallback(() => {
-      let visible = true;
-      (async () => {
-        const loaded = await reloadLocal();
-        if (!visible || loaded === null) return;
+      void reloadLocal().then((loaded) => {
+        if (loaded === null) return;
         if (userId !== null) bookDownloader_request(userId);
         void reloadServer();
-
-        // This device's last read shows at once. The server's answer replaces it when newer.
-        const [localError, local] = await service_localTracking_getLastRead({ db: appDb() });
-        if (localError) console.warn("Loading this device's last read failed", localError.reason);
-        const localBook = loaded.find((book) => book.id === local?.lastRead?.bookId);
-        const localLastRead =
-          local?.lastRead && localBook
-            ? { book: localBook, location: local.lastRead.location, updatedAt: local.lastRead.updatedAt }
-            : null;
-        if (!visible) return;
-        setContinueReading(lastRead_pick({ local: localLastRead, server: null, books: loaded, deviceId: null }));
-        if (userId === null) return;
-
-        const [deviceError, device] = await service_device_get();
-        if (deviceError) {
-          console.warn("Reading this device's id failed", deviceError.reason);
-          return;
-        }
-        const [serverError, serverLastRead] = await service_lastRead_get({ orpc: orpcClient });
-        if (serverError) {
-          console.warn("Loading the last read failed", serverError.reason);
-          return;
-        }
-        if (!visible) return;
-        setContinueReading(
-          lastRead_pick({ local: localLastRead, server: serverLastRead.lastRead, books: loaded, deviceId: device.id }),
-        );
-      })();
-      return () => {
-        visible = false;
-      };
+      });
     }, [userId, reloadLocal, reloadServer]),
   );
 
@@ -208,9 +176,26 @@ export default function Library() {
   );
   const entryByHash = useMemo(() => new Map(entries.map((entry) => [entry.book.contentHash, entry])), [entries]);
   const ownShelves = useMemo(() => serverHere?.shelves ?? [], [serverHere]);
+  const bookCounts = useMemo(() => {
+    const counts = new Map<Schema_Shelf["id"], number>();
+    for (const book of serverHere?.books ?? []) {
+      if (book.shelfId !== null) counts.set(book.shelfId, (counts.get(book.shelfId) ?? 0) + 1);
+    }
+    return counts;
+  }, [serverHere]);
   const shelves = useMemo(
     () => libraryShelves_group({ books: entries.map((entry) => entry.book), shelves: ownShelves, order, look }),
     [entries, ownShelves, order, look],
+  );
+  // A search hides the books that do not match, and the shelves it empties.
+  const shown = useMemo(
+    () =>
+      query.trim() === ""
+        ? shelves
+        : shelves
+            .map((shelf) => ({ ...shelf, books: shelf.books.filter((book) => libraryBook_matches(book, query)) }))
+            .filter((shelf) => shelf.books.length > 0),
+    [shelves, query],
   );
 
   function statusOf(entry: LibraryEntry): string {
@@ -254,19 +239,23 @@ export default function Library() {
 
   async function moveEntry(entry: LibraryEntry, shelfId: Schema_Shelf["id"] | null) {
     if (serverHere === null) return;
-    const from = shelves.find((shelf) => shelf.books.some((book) => book.contentHash === entry.book.contentHash));
     // The move shows at once. A failed request puts the server's answer back.
     setServer({
       ...serverHere,
-      books: serverHere.books.map((book) => (book.contentHash === entry.book.contentHash ? { ...book, shelfId } : book)),
+      books: serverHere.books.map((book) => (book.contentHash === entry.book.contentHash ? { ...book, shelfId, shelvedAt: jlmrDate_isoInstantNow() } : book)),
     });
-    if (from?.kind === LibraryShelfKinds.Recent) {
-      const name = ownShelves.find((shelf) => shelf.id === shelfId)?.name ?? "Unsorted";
-      setNotice(`“${entry.book.title}” goes to “${name}” once it leaves Recently read.`);
-    }
     const [moveError] = await service_serverLibrary_moveBook({ orpc: orpcClient }, { contentHash: entry.book.contentHash, shelfId });
     if (moveError) setNotice(`“${entry.book.title}” was not moved. Check your connection and try again.`);
     void reloadServer();
+  }
+
+  async function moveEntryToNewShelf(entry: LibraryEntry, name: Schema_Shelf["name"]) {
+    const [createError, shelf] = await service_serverShelves_create({ orpc: orpcClient }, { name });
+    if (createError) {
+      setNotice(`“${name}” was not created. Check your connection and try again.`);
+      return;
+    }
+    await moveEntry(entry, shelf.id);
   }
 
   async function removeEntry(entry: LibraryEntry, args: { deleteEverywhere: boolean }) {
@@ -325,11 +314,12 @@ export default function Library() {
   }
 
   const viewProps: LibraryViewProps = {
-    shelves,
+    shelves: shown,
     entries: entryByHash,
     statusOf,
     onOpen: openEntry,
     onActions: setActionsFor,
+    onEditShelves: () => setEditingShelves(true),
     refreshControl:
       userId === null ? undefined : <RefreshControl refreshing={syncing} onRefresh={() => void syncNow()} />,
     bottomPadding: insets.bottom + FAB_MARGIN + FAB_SIZE + FAB_MARGIN,
@@ -357,21 +347,31 @@ export default function Library() {
         )}
         <LibraryNotice message={notice} onDismiss={dismissNotice} />
         {error !== null && <Text style={styles.message}>{error}</Text>}
-        {continueReading !== null && (
-          <ContinueReadingRow
-            book={continueReading.book}
-            page={continueReading.page}
-            deviceName={continueReading.deviceName}
-          />
-        )}
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Find a book"
+          placeholderTextColor={libraryColors.muted}
+          returnKeyType="search"
+          style={styles.search}
+        />
         <LibraryViewBar view={view} onView={setView} />
         {books !== null && entries.length === 0 ? (
           <Text style={styles.message}>No books yet. Tap + to add a PDF.</Text>
+        ) : shown.length === 0 ? (
+          <Text style={styles.message}>No books match “{query.trim()}”.</Text>
         ) : (
           <View style={styles.view}>
-            {view === LibraryViews.Shelf && <ShelfView {...viewProps} />}
-            {view === LibraryViews.Covers && <CoversView {...viewProps} />}
-            {view === LibraryViews.Panes && <DetailsView {...viewProps} />}
+            <BookDragProvider
+              entries={entryByHash}
+              onOpen={openEntry}
+              onActions={setActionsFor}
+              onMove={(entry, shelfId) => void moveEntry(entry, shelfId)}
+            >
+              {view === LibraryViews.Shelf && <ShelfView {...viewProps} />}
+              {view === LibraryViews.Covers && <CoversView {...viewProps} />}
+              {view === LibraryViews.Panes && <DetailsView {...viewProps} />}
+            </BookDragProvider>
           </View>
         )}
         <Pressable
@@ -390,6 +390,8 @@ export default function Library() {
           onOrder={setOrder}
           onSync={userId === null ? null : () => void syncNow()}
           syncing={syncing}
+          onEditShelves={serverHere === null ? null : () => setEditingShelves(true)}
+          onLook={userId === null ? null : () => router.push("/look")}
           onSignOut={() => void authClient.signOut()}
         />
         <BookActionsSheet
@@ -399,8 +401,16 @@ export default function Library() {
           onOpen={openEntry}
           onEdit={setEditing}
           onMove={(entry, shelfId) => void moveEntry(entry, shelfId)}
+          onMoveToNewShelf={(entry, name) => void moveEntryToNewShelf(entry, name)}
           onRemove={(entry) => void removeEntry(entry, { deleteEverywhere: false })}
           onDelete={(entry) => void removeEntry(entry, { deleteEverywhere: true })}
+        />
+        <ShelvesSheet
+          visible={editingShelves}
+          onClose={() => setEditingShelves(false)}
+          shelves={ownShelves}
+          bookCounts={bookCounts}
+          onChanged={() => void reloadServer()}
         />
         <EditBookSheet book={editing?.book ?? null} onClose={() => setEditing(null)} onSaved={() => void reloadServer()} />
       </View>
@@ -501,6 +511,16 @@ const styles = StyleSheet.create({
   },
   view: {
     flex: 1,
+  },
+  search: {
+    minHeight: 44,
+    marginHorizontal: 16,
+    marginTop: 8,
+    paddingHorizontal: 16,
+    borderRadius: 22,
+    backgroundColor: libraryColors.surface,
+    fontSize: 16,
+    color: libraryColors.foreground,
   },
   fab: {
     position: "absolute",

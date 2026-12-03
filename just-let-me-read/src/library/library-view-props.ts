@@ -15,6 +15,7 @@ export type LibraryViewProps = {
   onOpen: (entry: LibraryEntry) => void;
   /** A long press or the "⋯" button: opens the book's actions. */
   onActions: (entry: LibraryEntry) => void;
+  onEditShelves: () => void;
   refreshControl?: ReactElement<RefreshControlProps>;
   /** Room at the end of the list for the add button. */
   bottomPadding: number;

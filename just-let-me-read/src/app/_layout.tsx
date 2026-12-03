@@ -39,6 +39,7 @@ export default function RootLayout() {
         <Stack.Protected guard={session !== null}>
           <Stack.Screen name="index" />
           <Stack.Screen name="reader/[bookId]" />
+          <Stack.Screen name="look" />
         </Stack.Protected>
         <Stack.Protected guard={session === null}>
           <Stack.Screen name="sign-in" />

@@ -1,8 +1,9 @@
 import { type LibraryBook, libraryBook_spineSize } from "@jlmr/shared/modules/library/library-book";
 import type { Schema_LibraryLook } from "@jlmr/shared/modules/library/schemas/library-look";
 import { useMemo, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, StyleSheet, Text, View } from "react-native";
 
+import { DraggableBook, ShelfDropZone } from "./book-drag";
 import { BookSpine } from "./BookSpine";
 import { libraryColors } from "./library-colors";
 import { useLibraryLook } from "./library-look-context";
@@ -16,7 +17,7 @@ const SIDE = 12;
 
 type ShelfRow =
   | { kind: "title"; key: string; shelf: LibraryViewProps["shelves"][number] }
-  | { kind: "board"; key: string; books: LibraryBook[]; first: boolean };
+  | { kind: "board"; key: string; shelf: LibraryViewProps["shelves"][number]; books: LibraryBook[]; first: boolean };
 
 /** Packs spines into boards as wide as the bookcase, the way books fill a real shelf. */
 function shelfView_rows(shelves: LibraryViewProps["shelves"], width: number, look: Schema_LibraryLook): ShelfRow[] {
@@ -28,7 +29,7 @@ function shelfView_rows(shelves: LibraryViewProps["shelves"], width: number, loo
     let used = 0;
     let first = true;
     const push = () => {
-      rows.push({ kind: "board", key: `board-${shelf.key}-${rows.length}`, books: board, first });
+      rows.push({ kind: "board", key: `board-${shelf.key}-${rows.length}`, shelf, books: board, first });
       first = false;
       board = [];
       used = 0;
@@ -64,32 +65,29 @@ export function ShelfView(props: LibraryViewProps) {
       contentContainerStyle={{ paddingBottom: props.bottomPadding }}
       renderItem={({ item }) =>
         item.kind === "title" ? (
-          <ShelfTitle shelf={item.shelf} />
+          <ShelfDropZone zoneKey={item.key} shelf={item.shelf}>
+            <ShelfTitle shelf={item.shelf} onEditShelves={props.onEditShelves} />
+          </ShelfDropZone>
         ) : (
-          <View style={[styles.case, item.first && styles.caseTop]}>
+          <ShelfDropZone zoneKey={item.key} shelf={item.shelf} style={[styles.case, item.first && styles.caseTop]}>
             <View style={[styles.books, { minHeight: boardHeight }]}>
               {item.books.length === 0 && <Text style={styles.empty}>This shelf is empty.</Text>}
               {item.books.map((book) => {
                 const entry = props.entries.get(book.contentHash);
                 if (entry === undefined) return null;
                 return (
-                  <Pressable
-                    key={book.contentHash}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${book.title}. ${props.statusOf(entry)}`}
-                    onPress={() => props.onOpen(entry)}
-                    onLongPress={() => props.onActions(entry)}
-                    style={({ pressed }) => [{ opacity: entry.local === null ? 0.55 : 1 }, pressed && styles.pressed]}
-                  >
-                    <BookSpine book={book} />
-                  </Pressable>
+                  <DraggableBook key={book.contentHash} entry={entry} style={{ opacity: entry.local === null ? 0.55 : 1 }}>
+                    <View accessible accessibilityRole="button" accessibilityLabel={`${book.title}. ${props.statusOf(entry)}`}>
+                      <BookSpine book={book} />
+                    </View>
+                  </DraggableBook>
                 );
               })}
             </View>
             <View style={styles.board}>
               <View style={styles.boardEdge} />
             </View>
-          </View>
+          </ShelfDropZone>
         )
       }
     />
@@ -129,8 +127,5 @@ const styles = StyleSheet.create({
   boardEdge: {
     height: 1,
     backgroundColor: libraryColors.woodLight,
-  },
-  pressed: {
-    transform: [{ translateY: -8 }],
   },
 });

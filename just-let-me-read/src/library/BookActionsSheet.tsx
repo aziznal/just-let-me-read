@@ -1,12 +1,13 @@
+import { constants_textLength } from "@jlmr/shared/constants/text-length";
 import type { Schema_Shelf } from "@jlmr/shared/modules/library/schemas/shelf";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { libraryColors } from "./library-colors";
 import type { LibraryEntry } from "./library-entry";
 import { Sheet, SheetItem } from "./Sheet";
 
-type Step = "actions" | "move" | "remove" | "delete";
+type Step = "actions" | "move" | "new-shelf" | "remove" | "delete";
 
 /**
  * The actions for one book, from a long press or the "⋯" button. "Move to shelf" and both removals
@@ -19,6 +20,8 @@ export function BookActionsSheet(props: {
   onOpen: (entry: LibraryEntry) => void;
   onEdit: (entry: LibraryEntry) => void;
   onMove: (entry: LibraryEntry, shelfId: Schema_Shelf["id"] | null) => void;
+  /** Creates a shelf with this name, then moves the book onto it. */
+  onMoveToNewShelf: (entry: LibraryEntry, name: Schema_Shelf["name"]) => void;
   onRemove: (entry: LibraryEntry) => void;
   onDelete: (entry: LibraryEntry) => void;
 }) {
@@ -36,10 +39,12 @@ function BookActions({
   onOpen,
   onEdit,
   onMove,
+  onMoveToNewShelf,
   onRemove,
   onDelete,
 }: Parameters<typeof BookActionsSheet>[0] & { entry: LibraryEntry }) {
   const [step, setStep] = useState<Step>("actions");
+  const [shelfName, setShelfName] = useState("");
   const close = (action: () => void) => () => {
     onClose();
     action();
@@ -80,8 +85,40 @@ function BookActions({
                 onPress={close(() => onMove(entry, shelf.id))}
               />
             ))}
+            <View style={styles.separator} />
+            <SheetItem label="New shelf…" onPress={() => setStep("new-shelf")} />
           </ScrollView>
-          {shelves.length === 0 && <Text style={styles.body}>Create shelves in the web app. They show here after a sync.</Text>}
+        </View>
+      );
+    case "new-shelf":
+      return (
+        <View style={styles.confirm}>
+          <Text style={styles.confirmTitle}>New shelf</Text>
+          <Text style={styles.body}>“{entry.book.title}” moves onto the new shelf.</Text>
+          <TextInput
+            autoFocus
+            value={shelfName}
+            onChangeText={setShelfName}
+            placeholder="Shelf name"
+            placeholderTextColor={libraryColors.muted}
+            maxLength={constants_textLength.NAME}
+            returnKeyType="done"
+            onSubmitEditing={() => shelfName.trim() !== "" && close(() => onMoveToNewShelf(entry, shelfName.trim()))()}
+            style={styles.input}
+          />
+          <View style={styles.buttons}>
+            <Pressable accessibilityRole="button" onPress={() => setStep("move")} style={styles.button}>
+              <Text style={styles.buttonText}>Back</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              disabled={shelfName.trim() === ""}
+              onPress={close(() => onMoveToNewShelf(entry, shelfName.trim()))}
+              style={[styles.button, styles.primary, shelfName.trim() === "" && styles.disabled]}
+            >
+              <Text style={styles.primaryText}>Create and move</Text>
+            </Pressable>
+          </View>
         </View>
       );
     case "remove":
@@ -171,6 +208,32 @@ const styles = StyleSheet.create({
   },
   danger: {
     backgroundColor: libraryColors.danger,
+  },
+  primary: {
+    backgroundColor: libraryColors.accent,
+  },
+  primaryText: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: libraryColors.accentFg,
+  },
+  disabled: {
+    opacity: 0.4,
+  },
+  separator: {
+    height: 1,
+    marginVertical: 6,
+    backgroundColor: libraryColors.border,
+  },
+  input: {
+    minHeight: 44,
+    marginHorizontal: 20,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderRadius: 6,
+    borderColor: libraryColors.border,
+    fontSize: 16,
+    color: libraryColors.foreground,
   },
   dangerText: {
     fontSize: 16,
