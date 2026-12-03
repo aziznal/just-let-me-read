@@ -8,7 +8,10 @@ import { tryCatchDb } from "#/lib/try-catch-db.ts";
 
 import { table_book, table_shelf } from "../db/index.ts";
 
-/** Puts a book on one of the reader's shelves, or on "Unsorted" for a null shelf. */
+/**
+ * Puts a book on one of the reader's shelves, or on "Unsorted" for a null shelf. The move also takes
+ * the book off "Recently read" and "New books" until the reader opens the book again.
+ */
 export async function service_library_setBookShelf(
   ctx: { db: DatabaseClient },
   args: { userId: Schema_User["id"]; contentHash: Schema_SetBookShelf["contentHash"]; shelfId: Schema_SetBookShelf["shelfId"] },
@@ -29,7 +32,7 @@ export async function service_library_setBookShelf(
   const [updateErr, rows] = await tryCatchDb(() =>
     ctx.db
       .update(table_book)
-      .set({ shelfId, updatedAt: sql`now()` })
+      .set({ shelfId, shelvedAt: sql`now()`, updatedAt: sql`now()` })
       .where(and(eq(table_book.userId, args.userId), eq(table_book.contentHash, args.contentHash)))
       .returning({ contentHash: table_book.contentHash }),
   );

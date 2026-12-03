@@ -1,3 +1,4 @@
+import { jlmrDate_isoInstantNow } from "@jlmr/shared/date-and-time/iso-instant";
 import { schema_libraryLook } from "@jlmr/shared/modules/library/schemas/library-look";
 import { constants_bookFile } from "@jlmr/shared/modules/library/constants";
 import { exhaustiveGuard } from "@jlmr/shared/result";
@@ -30,7 +31,6 @@ import type { LibraryActions } from "#/modules/library/library-actions.ts";
 import { type LibraryBook, libraryBook_from } from "@jlmr/shared/modules/library/library-book";
 import { libraryShelves_group } from "@jlmr/shared/modules/library/library-shelves";
 import { type BookOrder, BookOrders, isBookOrder } from "@jlmr/shared/modules/library/types/book-order";
-import { LibraryShelfKinds } from "@jlmr/shared/modules/library/types/library-shelf-kind";
 import { isLibraryView, type LibraryView, LibraryViews } from "@jlmr/shared/modules/library/types/library-view";
 
 export const Route = createFileRoute("/_app/")({
@@ -113,7 +113,7 @@ function Library() {
       queryClient.setQueryData(clientFn_listBooks().queryKey, (data) =>
         data === undefined
           ? data
-          : { ...data, books: data.books.map((book) => (book.contentHash === contentHash ? { ...book, shelfId } : book)) },
+          : { ...data, books: data.books.map((book) => (book.contentHash === contentHash ? { ...book, shelfId, shelvedAt: jlmrDate_isoInstantNow() } : book)) },
       );
       return { before };
     },
@@ -129,20 +129,11 @@ function Library() {
       shelves: ownShelves,
       onEdit: setEditing,
       onDelete: setDeleting,
-      onMove: (contentHash, shelfId) => {
-        const recent = shelves[0]?.kind === LibraryShelfKinds.Recent ? shelves[0].books : [];
-        const book = recent.find((each) => each.contentHash === contentHash);
-        // A recently read book stays on "Recently read" (card 11 LMD10), so the move would look like nothing happened.
-        if (book !== undefined) {
-          const name = ownShelves.find((shelf) => shelf.id === shelfId)?.name ?? "Unsorted";
-          setNotice(`“${book.title}” goes to “${name}” once it leaves Recently read.`);
-        }
-        moveBook({ contentHash, shelfId });
-      },
+      onMove: (contentHash, shelfId) => moveBook({ contentHash, shelfId }),
       onNewShelfFor: setNewShelfFor,
       onEditShelves: () => setEditingShelves(true),
     }),
-    [ownShelves, shelves, moveBook],
+    [ownShelves, moveBook],
   );
 
   function addFiles(files: FileList | null) {

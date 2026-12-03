@@ -17,7 +17,8 @@ export type LibraryShelf = {
 
 /**
  * Puts every book on exactly one shelf (card 11 LMD9, LMD10). A recently read book leaves its own
- * shelf while it is recent. "Recently read" and "New books" hide when empty. The reader's shelves
+ * shelf while it is recent. A book the reader moved by hand after last reading it stays on the
+ * shelf the reader chose (LMD19). "Recently read" and "New books" hide when empty. The reader's shelves
  * show even when empty, so a new shelf is visible before it holds a book.
  */
 export function libraryShelves_group(args: {
@@ -27,11 +28,13 @@ export function libraryShelves_group(args: {
   look: Schema_LibraryLook;
 }): LibraryShelf[] {
   const recent = args.books
-    .filter((book) => book.lastReadAt !== null)
+    .filter((book) => book.lastReadAt !== null && (book.shelvedAt === null || Date.parse(book.lastReadAt) > Date.parse(book.shelvedAt)))
     .sort(libraryBook_byRecent)
     .slice(0, args.look.recentCount);
   const placed = new Set(recent);
-  const unread = args.books.filter((book) => book.lastReadAt === null && book.furthestPage === null);
+  const unread = args.books.filter(
+    (book) => book.lastReadAt === null && book.furthestPage === null && book.shelvedAt === null,
+  );
   for (const book of unread) placed.add(book);
 
   const own = args.shelves.map((shelf) => ({ shelf, books: [] as LibraryBook[] }));
@@ -52,7 +55,10 @@ export function libraryShelves_group(args: {
   ].filter((shelf) => shelf.kind === LibraryShelfKinds.Own || shelf.books.length > 0);
 }
 
-/** The shelf a book dropped on `shelf` moves to: a shelf id, null for "Unsorted", or undefined when the shelf takes no drops. */
+/**
+ * The shelf a book dropped on `shelf` moves to: a shelf id, null for "Unsorted", or undefined when the
+ * shelf takes no drops. The app fills "Recently read" and "New books", so neither takes drops.
+ */
 export function libraryShelf_dropTarget(shelf: LibraryShelf): Schema_Shelf["id"] | null | undefined {
   switch (shelf.kind) {
     case LibraryShelfKinds.Own:

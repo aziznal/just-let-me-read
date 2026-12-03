@@ -19,6 +19,8 @@ export type ListedBook = {
   furthestPage: number | null;
   lastReadAt: Schema_JlmrDate_IsoInstant | null;
   shelfId: Schema_Shelf["id"] | null;
+  /** When the reader last moved the book by hand. Null when never moved. */
+  shelvedAt: Schema_JlmrDate_IsoInstant | null;
   uploadedAt: Schema_JlmrDate_IsoInstant | null;
 };
 
@@ -36,6 +38,7 @@ export type LibraryBook = {
   furthestPage: number | null;
   lastReadAt: ListedBook["lastReadAt"];
   shelfId: ListedBook["shelfId"];
+  shelvedAt: ListedBook["shelvedAt"];
   /** False until the PDF reaches the server, so no device can open the book yet. */
   uploaded: boolean;
 };
@@ -52,6 +55,7 @@ export function libraryBook_from(book: ListedBook): LibraryBook {
     furthestPage: book.furthestPage,
     lastReadAt: book.lastReadAt,
     shelfId: book.shelfId,
+    shelvedAt: book.shelvedAt,
     uploaded: book.uploadedAt !== null,
   };
 }

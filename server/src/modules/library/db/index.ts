@@ -41,6 +41,9 @@ export const table_book = pgTable(
     uploadedAt: jlmrDate_pgInstant("uploaded_at"),
     // Null puts the book on "Unsorted".
     shelfId: uuid("shelf_id").$type<Schema_Shelf["id"]>(),
+    // When the reader last moved the book by hand. A move takes the book off "Recently read" and
+    // "New books" until the reader opens the book again (card 11 LMD19).
+    shelvedAt: jlmrDate_pgInstant("shelved_at"),
     // The reader's own title and cover hue. Null shows the file's title and a hue taken from it.
     customTitle: text("custom_title"),
     coverHue: integer("cover_hue"),

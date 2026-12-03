@@ -35,6 +35,7 @@ export async function service_library_listBooks(ctx: { db: DatabaseClient }, arg
         fileSize: table_book.fileSize,
         uploadedAt: table_book.uploadedAt,
         shelfId: table_book.shelfId,
+        shelvedAt: table_book.shelvedAt,
         customTitle: table_book.customTitle,
         coverHue: table_book.coverHue,
         furthestPage: reading.furthestPage,
