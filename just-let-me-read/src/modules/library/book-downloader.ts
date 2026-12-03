@@ -7,14 +7,16 @@ import { appDb } from "@/integrations/drizzle/drizzle-client";
 import { orpcClient } from "@/integrations/orpc/client";
 
 import { service_bookDownload_download } from "./services/download-library-book";
+import { service_bookRemoval_clear } from "./services/clear-book-removal";
 import { service_bookDownload_listMissing } from "./services/list-missing-book-downloads";
+import { service_library_removeFromDevice } from "./services/remove-library-book";
 import { BookDownloaderStatuses } from "./types/book-downloader-status";
 import { type DownloadRunOutcome, DownloadRunOutcomes } from "./types/download-run-outcome";
 import { type MobileDataAnswer, MobileDataAnswers } from "./types/mobile-data-answer";
 
 // Docs: https://docs.expo.dev/versions/v58.0.0/sdk/network/
 
-export type MissingBook = OkValue<Awaited<ReturnType<typeof service_bookDownload_listMissing>>>[number];
+export type MissingBook = OkValue<Awaited<ReturnType<typeof service_bookDownload_listMissing>>>["missing"][number];
 
 export type BookDownloaderState =
   | { status: typeof BookDownloaderStatuses.Idle }
@@ -28,9 +30,17 @@ export type BookDownloaderSnapshot = {
   current: { contentHash: Schema_Book["contentHash"]; percent: number } | null;
   // Books downloaded since launch.
   added: number;
+  // Books removed since launch because another device deleted them.
+  removed: number;
 };
 
-let snapshot: BookDownloaderSnapshot = { state: { status: BookDownloaderStatuses.Idle }, serverOnly: [], current: null, added: 0 };
+let snapshot: BookDownloaderSnapshot = {
+  state: { status: BookDownloaderStatuses.Idle },
+  serverOnly: [],
+  current: null,
+  added: 0,
+  removed: 0,
+};
 const listeners = new Set<() => void>();
 let running: Promise<DownloadRunOutcome> | null = null;
 let requestedAgain = false;
@@ -78,8 +88,11 @@ export function bookDownloader_declineMobileData() {
   update({ state: { status: BookDownloaderStatuses.Idle } });
 }
 
-export function bookDownloader_downloadOne(userId: Schema_User["id"], contentHash: Schema_Book["contentHash"]) {
+/** Downloads one book first. A tap on a book removed from this device brings the book back for good. */
+export async function bookDownloader_downloadOne(userId: Schema_User["id"], contentHash: Schema_Book["contentHash"]) {
   tapped.add(contentHash);
+  const [clearError] = await service_bookRemoval_clear({ db: appDb() }, { userId, contentHash });
+  if (clearError) console.warn("Clearing a removal mark failed", clearError.reason);
   bookDownloader_request(userId);
 }
 
@@ -95,16 +108,35 @@ async function downloadUntilQuiet(userId: Schema_User["id"]): Promise<DownloadRu
 
 async function downloadMissing(userId: Schema_User["id"]): Promise<DownloadRunOutcome> {
   const ctx = { db: appDb(), orpc: orpcClient };
-  const [listError, missing] = await service_bookDownload_listMissing(ctx);
+  const [listError, listed] = await service_bookDownload_listMissing(ctx, { userId });
   if (listError) {
     console.warn("Listing the books to download failed", listError.reason);
     update({ state: { status: BookDownloaderStatuses.Idle } });
     return DownloadRunOutcomes.Failed;
   }
-  update({ serverOnly: missing });
+  update({ serverOnly: listed.missing });
 
-  // Tapped books go first, so a tap does not wait behind a long queue.
-  const queue = [...missing].sort((a, b) => Number(tapped.has(b.contentHash)) - Number(tapped.has(a.contentHash)));
+  let removed = 0;
+  for (const book of listed.deletedElsewhere) {
+    const [removeError, result] = await service_library_removeFromDevice(ctx, {
+      book,
+      markRemovedFor: null,
+      dropUnsentSessions: true,
+    });
+    if (removeError) {
+      console.warn("Removing a book deleted on another device failed", removeError.reason);
+      continue;
+    }
+    if (result.leftBehind.length > 0) console.warn("Some files of a removed book stayed", result.leftBehind);
+    removed += 1;
+  }
+  if (removed > 0) update({ removed: snapshot.removed + removed });
+
+  // Tapped books go first, so a tap does not wait behind a long queue. A book removed from this
+  // device waits on the server until the user taps it.
+  const queue = listed.missing
+    .filter((book) => !book.removedHere || tapped.has(book.contentHash))
+    .sort((a, b) => Number(tapped.has(b.contentHash)) - Number(tapped.has(a.contentHash)));
   const waiting: MissingBook[] = [];
   // The books this run expects to fetch, judged by the network at the start.
   const unmeteredAtStart = (await networkKind()) === "unmetered";

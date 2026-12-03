@@ -28,3 +28,16 @@ export const table_bookUpload = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.userId, table.bookId] })],
 );
+
+// One row per book the user removed from this device with "Remove from this device". The
+// downloader skips these books, so a removed book stays off the device until the user taps it.
+// Keyed by the user, because the same book can be wanted by one account and removed by another.
+export const table_bookRemoval = sqliteTable(
+  "book_removal",
+  {
+    userId: text("user_id").$type<Schema_User["id"]>().notNull(),
+    contentHash: text("content_hash").$type<Schema_LibraryBook["contentHash"]>().notNull(),
+    removedAt: text("removed_at").$type<Schema_JlmrDate_IsoInstant>().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.contentHash] })],
+);

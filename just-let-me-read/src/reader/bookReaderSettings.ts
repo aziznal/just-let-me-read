@@ -11,13 +11,13 @@ const schema_bookReaderSettings = z.object({
 });
 export type BookReaderSettings = z.infer<typeof schema_bookReaderSettings>;
 
-function settingsFile(contentHash: Schema_LibraryBook["contentHash"]) {
+export function bookReaderSettings_file(contentHash: Schema_LibraryBook["contentHash"]) {
   return new File(Paths.document, `settings/books/${contentHash}.json`);
 }
 
 /** The book's saved settings. A setting missing from the file takes its default. */
 export async function loadBookReaderSettings(contentHash: Schema_LibraryBook["contentHash"]): Promise<BookReaderSettings> {
-  const file = settingsFile(contentHash);
+  const file = bookReaderSettings_file(contentHash);
   if (!file.exists) return schema_bookReaderSettings.parse({});
   return schema_bookReaderSettings.parse(JSON.parse(await file.text()));
 }
@@ -26,7 +26,7 @@ export async function saveBookReaderSettings(
   contentHash: Schema_LibraryBook["contentHash"],
   settings: BookReaderSettings,
 ): Promise<void> {
-  const file = settingsFile(contentHash);
+  const file = bookReaderSettings_file(contentHash);
   if (!file.exists) file.create({ intermediates: true });
   await file.write(JSON.stringify(settings));
 }
