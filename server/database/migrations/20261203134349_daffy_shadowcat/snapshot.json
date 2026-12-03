@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "01ed2820-8ec5-42e6-968a-87b8239243e3",
+  "prevIds": [
+    "d008270f-7c46-4326-a66a-ae0bbe0b2804"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "book",
+        "shelved_at"
+      ],
+      "writes": [
+        "s|col|public.book.shelved_at",
+        "n|col|public.book.shelved_at",
+        "e|col|public.book.shelved_at"
+      ],
+      "reads": [
+        "n|tbl|public.book",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "book",
+        "name": "shelved_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
