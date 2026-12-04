@@ -237,7 +237,9 @@ export default function Library() {
 
   function openEntry(entry: LibraryEntry) {
     if (entry.local !== null) {
-      router.push({ pathname: "/reader/[bookId]", params: { bookId: entry.local.id } });
+      // The reader's database knows only the file's title, so the library passes the name the
+      // reader gave the book.
+      router.push({ pathname: "/reader/[bookId]", params: { bookId: entry.local.id, title: entry.book.title } });
       return;
     }
     if (userId === null || entry.serverFile === null) {

@@ -26,11 +26,16 @@ export type LibraryBook = {
   uploaded: boolean;
 };
 
+/** The name the reader sees: the reader's own title, else the file's title. */
+export function libraryBook_title(book: Pick<Schema_ListedBook, "title" | "customTitle">): string {
+  return book.customTitle ?? book.title;
+}
+
 export function libraryBook_from(book: Schema_ListedBook): LibraryBook {
   const seed = libraryBook_hash(book.title);
   return {
     contentHash: book.contentHash,
-    title: book.customTitle ?? book.title,
+    title: libraryBook_title(book),
     fileTitle: book.title,
     hue: book.coverHue ?? libraryBook_autoHue(seed),
     seed,

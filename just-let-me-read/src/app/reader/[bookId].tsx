@@ -66,7 +66,8 @@ type Book =
   | { status: "error"; message: string };
 
 export default function Reader() {
-  const { bookId } = useLocalSearchParams<{ bookId: string }>();
+  // `title` is the name the reader gave the book, passed by the library. Without it the file's title shows.
+  const { bookId, title } = useLocalSearchParams<{ bookId: string; title?: string }>();
   const { width: screenWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -141,7 +142,7 @@ export default function Reader() {
           status: "ready",
           id: found.id,
           contentHash: found.contentHash,
-          title: found.title,
+          title: title ?? found.title,
           uri,
           pageSizes,
           location: opening.location,
@@ -150,7 +151,7 @@ export default function Reader() {
       .catch((error: unknown) => {
         setBook({ status: "error", message: String(error) });
       });
-  }, [bookId, userId]);
+  }, [bookId, title, userId]);
 
   useEffect(() => {
     if (continuedFrom === null) return;

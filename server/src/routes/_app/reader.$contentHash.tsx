@@ -5,6 +5,7 @@ import type { Schema_ReadingLocation } from "@jlmr/shared/modules/reader/schemas
 import { ReaderThemes, readerTheme_isDark } from "@jlmr/shared/modules/reader/types/reader-theme";
 import { openingSpot_local, openingSpot_pick, type StoppedAt } from "@jlmr/shared/modules/tracking/opening-spot";
 import { okOrThrow } from "@jlmr/shared/result";
+import { libraryBook_title } from "@jlmr/shared/modules/library/library-book";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
@@ -79,7 +80,7 @@ function Reader() {
       key={contentHash}
       userId={userId}
       labVariant={toolbarLab_find(toolbar)}
-      book={{ contentHash: listed.contentHash, title: listed.title, pageCount: listed.pageCount }}
+      book={{ contentHash: listed.contentHash, title: libraryBook_title(listed), pageCount: listed.pageCount }}
     />
   );
 }
