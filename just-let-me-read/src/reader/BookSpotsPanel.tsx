@@ -9,6 +9,8 @@ import { orpcClient } from "@/integrations/orpc/client";
 import { service_device_get } from "@/modules/device/services/get-device";
 import type { Schema_LibraryBook } from "@/modules/library/schemas/library-book";
 import { service_bookSpots_list } from "@/modules/tracking/services/list-book-spots";
+import { jlmrText } from "@/lib/design-tokens/text";
+import { constants_hitArea } from "@/lib/design-tokens/hit-area";
 
 type OtherSpot = {
   deviceId: Schema_Device["id"];
@@ -66,7 +68,7 @@ export function BookSpotsPanel({ contentHash, currentPage, onGoToSpot, onClose }
     <View style={styles.panel}>
       <View style={styles.header}>
         <Text style={styles.heading}>Spots in this book</Text>
-        <Pressable onPress={onClose} accessibilityRole="button" hitSlop={12}>
+        <Pressable onPress={onClose} accessibilityRole="button" hitSlop={constants_hitArea.TEXT}>
           <Text>Close</Text>
         </Pressable>
       </View>
@@ -143,7 +145,7 @@ const styles = StyleSheet.create({
   },
   device: {
     flex: 1,
-    fontSize: 16,
+    ...jlmrText.body,
   },
   detail: {
     color: "#737373",

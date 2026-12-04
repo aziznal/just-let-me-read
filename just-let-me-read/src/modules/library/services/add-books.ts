@@ -9,7 +9,7 @@ import type { DatabaseClient } from "@/integrations/drizzle/drizzle-client";
 import PdfPages from "../../../../modules/pdf-pages";
 import { table_libraryBook } from "../db";
 import { libraryBook_newId } from "../library-book-id";
-import { pdfsFolder } from "../library-files";
+import { libraryFiles_pdfsFolder } from "../library-files";
 import { schema_libraryBook } from "../schemas/library-book";
 
 import { service_library_load } from "./load-library";
@@ -19,7 +19,7 @@ import { service_library_load } from "./load-library";
  * already holds is skipped, and its title comes back in `skipped`.
  */
 export async function service_library_addBooks(ctx: { db: DatabaseClient }, args: { assets: DocumentPickerAsset[] }) {
-  const folder = pdfsFolder;
+  const folder = libraryFiles_pdfsFolder;
   const [folderError] = tryCatchSync(() => folder.create({ idempotent: true, intermediates: true }));
   if (folderError) return err({ reason: "library/add-books/folder-create-failed" });
 

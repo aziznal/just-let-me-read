@@ -1,7 +1,5 @@
 import { Menu } from "@base-ui/react/menu";
 import { Select } from "@base-ui/react/select";
-import { Toggle } from "@base-ui/react/toggle";
-import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -17,6 +15,7 @@ import { JlmrIconShelf } from "#/lib/design-tokens/icons/JlmrIconShelf.tsx";
 import { JlmrIconSignOut } from "#/lib/design-tokens/icons/JlmrIconSignOut.tsx";
 import { JlmrIconSync } from "#/lib/design-tokens/icons/JlmrIconSync.tsx";
 import { constants_popup } from "#/lib/ui/constants.ts";
+import { JlmrSegments } from "#/lib/ui/JlmrSegments.tsx";
 
 import { type BookOrder, bookOrder_label, getBookOrders } from "@jlmr/shared/modules/library/types/book-order";
 import { getLibraryViews, type LibraryView, LibraryViews, libraryView_label } from "@jlmr/shared/modules/library/types/library-view";
@@ -60,23 +59,21 @@ export function LibraryBar(props: LibraryBarProps) {
           />
         </label>
         <div className="ml-auto flex items-center gap-1">
-          <ToggleGroup
-            value={[props.view]}
-            onValueChange={(value: LibraryView[]) => value[0] !== undefined && props.onView(value[0])}
-            className="flex rounded-md bg-foreground/6 p-0.5"
-          >
-            {getLibraryViews().map((view) => (
-              <Toggle
-                key={view}
-                value={view}
-                aria-label={libraryView_label(view)}
-                className="flex h-7 cursor-pointer items-center gap-1.5 rounded-sm px-2 text-small text-muted hover:text-foreground data-pressed:bg-background data-pressed:text-foreground data-pressed:shadow-sm"
-              >
-                {VIEW_ICONS[view]}
-                <span className="hidden lg:inline">{libraryView_label(view)}</span>
-              </Toggle>
-            ))}
-          </ToggleGroup>
+          <JlmrSegments
+            label="Library view"
+            options={getLibraryViews().map((view) => ({
+              value: view,
+              ariaLabel: libraryView_label(view),
+              label: (
+                <>
+                  {VIEW_ICONS[view]}
+                  <span className="hidden lg:inline">{libraryView_label(view)}</span>
+                </>
+              ),
+            }))}
+            value={props.view}
+            onChange={props.onView}
+          />
           <div className="hidden sm:contents">
             <Select.Root value={props.order} onValueChange={(value) => value !== null && props.onOrder(value)}>
               <Select.Trigger className={BAR_BUTTON} aria-label="Order of books">

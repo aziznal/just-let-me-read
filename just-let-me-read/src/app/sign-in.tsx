@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { authClient } from "@/integrations/better-auth/client";
+import { jlmrText } from "@/lib/design-tokens/text";
 
 // One screen for both signing in and creating an account.
 export default function SignIn() {
@@ -87,7 +88,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: "#d4d4d4",
     borderRadius: 8,
-    fontSize: 16,
+    ...jlmrText.body,
   },
   error: {
     color: "#dc2626",
@@ -104,7 +105,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: "#ffffff",
-    fontSize: 16,
+    ...jlmrText.body,
   },
   switch: {
     alignItems: "center",

@@ -8,7 +8,7 @@ import type { DatabaseClient } from "@/integrations/drizzle/drizzle-client";
 import type { orpcClient } from "@/integrations/orpc/client";
 
 import { table_bookUpload } from "../db";
-import { bookFileUri } from "../library-files";
+import { libraryFiles_bookUri } from "../library-files";
 import type { Schema_LibraryBook } from "../schemas/library-book";
 
 import { service_bookUpload_listPending } from "./list-pending-book-uploads";
@@ -31,7 +31,7 @@ export async function service_bookUpload_send(
   if (pendingError) return err({ reason: "book-upload/send/list-failed" });
 
   for (const book of pending) {
-    const pdf = new File(bookFileUri(book.id));
+    const pdf = new File(libraryFiles_bookUri(book.id));
     const [sizeError, fileSize] = tryCatchSync(() => pdf.size);
     if (sizeError) return err({ reason: "book-upload/send/file-read-failed" });
     // A book too large for the server never uploads. Skipping it keeps the books after it moving.

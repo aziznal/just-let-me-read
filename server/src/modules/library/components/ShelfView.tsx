@@ -1,37 +1,19 @@
 import { Tooltip } from "@base-ui/react/tooltip";
-import type { Schema_LibraryLook } from "@jlmr/shared/modules/library/schemas/library-look";
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { constants_bookDrag, constants_bookSpine } from "../constants.ts";
-import { bookDrag_source, useShelfDrop } from "../hooks/use-book-drag.ts";
+import { bookDrag_source } from "../book-drag.ts";
+import { useShelfDrop } from "../hooks/use-shelf-drop.ts";
 import { useLibraryLook } from "../hooks/use-library-look.ts";
-import { type LibraryBook, libraryBook_matches, libraryBook_spineSize } from "@jlmr/shared/modules/library/library-book";
-import { type LibraryShelf, libraryShelf_dropTarget } from "@jlmr/shared/modules/library/library-shelves";
+import { type LibraryBook, libraryBook_matches } from "@jlmr/shared/modules/library/library-book";
+import { constants_libraryShelf } from "@jlmr/shared/modules/library/constants";
+import { type LibraryShelf, libraryShelf_dropTarget, libraryShelf_packBoards } from "@jlmr/shared/modules/library/library-shelves";
 import type { LibraryActions } from "../library-actions.ts";
 import { BookContextMenu } from "./BookMenu.tsx";
 import { BookLink } from "./BookLink.tsx";
 import { BookSpine } from "./BookSpine.tsx";
 import { BookStatus } from "./BookStatus.tsx";
 import { LibraryShelfTitle } from "./LibraryShelfTitle.tsx";
-
-/** Packs spines into boards as wide as the bookcase, the way books fill a real shelf. */
-function shelfView_pack(books: LibraryBook[], width: number, look: Schema_LibraryLook): LibraryBook[][] {
-  const boards: LibraryBook[][] = [];
-  let board: LibraryBook[] = [];
-  let used = 0;
-  for (const book of books) {
-    const spine = libraryBook_spineSize(book, look).width + constants_bookSpine.GAP;
-    if (board.length > 0 && used + spine > width - constants_bookSpine.BOARD_PADDING) {
-      boards.push(board);
-      board = [];
-      used = 0;
-    }
-    board.push(book);
-    used += spine;
-  }
-  if (board.length > 0) boards.push(board);
-  return boards;
-}
 
 /** The library as a bookcase: every shelf has a label above its boards, and books stand spine out. */
 export function ShelfView({ shelves, query, actions }: { shelves: LibraryShelf[]; query: string; actions: LibraryActions }) {
@@ -49,7 +31,7 @@ export function ShelfView({ shelves, query, actions }: { shelves: LibraryShelf[]
 
   // Packing depends on the width and the books only, so typing a search never repacks.
   const packed = useMemo(
-    () => shelves.map((shelf) => ({ shelf, boards: shelfView_pack(shelf.books, width, look) })),
+    () => shelves.map((shelf) => ({ shelf, boards: libraryShelf_packBoards(shelf.books, width - constants_bookSpine.BOARD_PADDING, look) })),
     [shelves, width, look],
   );
 
@@ -87,7 +69,7 @@ function ShelfCase({
         className={`rounded-md border-x-[14px] border-t-[14px] border-wood-dark bg-shelf-back shadow-[inset_0_8px_24px_rgba(0,0,0,0.25)] ${drop.over ? constants_bookDrag.OVER : ""}`}
       >
         {(boards.length === 0 ? [[]] : boards).map((board, index) => (
-          <Board key={index} height={230 * look.bookScale}>
+          <Board key={index} height={constants_libraryShelf.BOARD_HEIGHT * look.bookScale}>
             {board.length === 0 && (
               <p className="self-center text-small text-muted">This shelf is empty. Drag a book here, or use “Move to shelf”.</p>
             )}
@@ -105,7 +87,7 @@ function Board({ height, children }: { height: number; children: ReactNode }) {
   return (
     // The browser skips layout and paint for boards far off screen, so a large library stays fast.
     <div style={{ contentVisibility: "auto", containIntrinsicSize: `auto ${height + 16}px` }}>
-      <div className="flex items-end gap-[2px] px-3 pt-6" style={{ minHeight: height }}>
+      <div className="flex items-end px-3 pt-6" style={{ minHeight: height, gap: constants_libraryShelf.SPINE_GAP }}>
         {children}
       </div>
       {/* The board: a lit front edge and a shadow cast on the board below. */}

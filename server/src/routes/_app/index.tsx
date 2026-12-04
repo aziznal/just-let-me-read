@@ -1,5 +1,4 @@
 import { jlmrDate_isoInstantNow } from "@jlmr/shared/date-and-time/iso-instant";
-import { schema_libraryLook } from "@jlmr/shared/modules/library/schemas/library-look";
 import { constants_bookFile } from "@jlmr/shared/modules/library/constants";
 import { exhaustiveGuard } from "@jlmr/shared/result";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -32,6 +31,7 @@ import { type LibraryBook, libraryBook_from } from "@jlmr/shared/modules/library
 import { libraryShelves_group } from "@jlmr/shared/modules/library/library-shelves";
 import { type BookOrder, BookOrders, isBookOrder } from "@jlmr/shared/modules/library/types/book-order";
 import { isLibraryView, type LibraryView, LibraryViews } from "@jlmr/shared/modules/library/types/library-view";
+import { constants_libraryLook } from "@jlmr/shared/modules/library/constants";
 
 export const Route = createFileRoute("/_app/")({
   head: () => ({ meta: [{ title: "Library · Just Let Me Read" }] }),
@@ -43,8 +43,6 @@ export const Route = createFileRoute("/_app/")({
   }),
   component: Library,
 });
-
-const DEFAULT_LOOK = schema_libraryLook.parse({});
 
 function Library() {
   const { userId } = Route.useRouteContext();
@@ -84,7 +82,7 @@ function Library() {
     setNotice(uploadBatchMessage(uploads.lastBatch));
   }, [uploads.lastBatch]);
 
-  const look = savedLook.data?.look ?? DEFAULT_LOOK;
+  const look = savedLook.data?.look ?? constants_libraryLook.DEFAULT;
   const shelves = useMemo(
     () =>
       libraryShelves_group({

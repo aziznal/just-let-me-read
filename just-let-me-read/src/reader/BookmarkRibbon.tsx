@@ -6,6 +6,7 @@ import Svg, { ClipPath, Defs, G, Line, LinearGradient, Path, Pattern, Rect, Stop
 
 import type { HorizontalBand } from "./contentBounds";
 import type { PageRect } from "./PageList";
+import { jlmrText } from "@/lib/design-tokens/text";
 
 // The ribbon's width as a fraction of the page width, held between a minimum and maximum in dp.
 const RIBBON_WIDTH_FRACTION = 0.07;
@@ -208,7 +209,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   detail: {
-    fontSize: 13,
+    ...jlmrText.small,
     color: "#595959",
   },
   actions: {

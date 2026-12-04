@@ -1,5 +1,5 @@
-import { type Schema_LibraryLook, schema_libraryLook } from "@jlmr/shared/modules/library/schemas/library-look";
-import { libraryShelves_group } from "@jlmr/shared/modules/library/library-shelves";
+import type { Schema_LibraryLook } from "@jlmr/shared/modules/library/schemas/library-look";
+import { libraryShelves_group, libraryShelves_preview } from "@jlmr/shared/modules/library/library-shelves";
 import { BookOrders } from "@jlmr/shared/modules/library/types/book-order";
 import { coverFont_label, getCoverFonts } from "@jlmr/shared/modules/library/types/cover-font";
 import { coverPalette_label, getCoverPalettes } from "@jlmr/shared/modules/library/types/cover-palette";
@@ -29,12 +29,14 @@ import { LibraryLookContext } from "../library/library-look-context";
 import type { LibraryViewProps } from "../library/library-view-props";
 import { LookControl, LookGroup, LookSegments, LookStepper, LookSwitch } from "../library/LookControls";
 import { ShelfView } from "../library/ShelfView";
+import { jlmrText } from "@/lib/design-tokens/text";
+import { constants_hitArea } from "@/lib/design-tokens/hit-area";
+import { constants_libraryLook } from "@jlmr/shared/modules/library/constants";
 
-const DEFAULT_LOOK = schema_libraryLook.parse({});
-// The preview shows a few shelves with a few books each, enough to judge the look and fast to redraw.
-const PREVIEW_SHELVES = 3;
-const PREVIEW_BOOKS = 14;
-const PREVIEW_HEIGHT = 280;
+const constants_lookPreview = {
+  // In px: the height of the library preview above the controls.
+  HEIGHT: 280,
+};
 
 type Loaded = { server: OkValue<Awaited<ReturnType<typeof service_serverLibrary_load>>>; local: Schema_LibraryBook[] };
 
@@ -74,15 +76,14 @@ function LookEditor({ loaded }: { loaded: Loaded }) {
   );
   const previewProps: LibraryViewProps = useMemo(
     () => ({
-      shelves: libraryShelves_group({
-        books: entries.map((entry) => entry.book),
-        shelves: loaded.server.shelves,
-        order: BookOrders.Title,
-        look,
-      })
-        .filter((shelf) => shelf.books.length > 0)
-        .slice(0, PREVIEW_SHELVES)
-        .map((shelf) => ({ ...shelf, books: shelf.books.slice(0, PREVIEW_BOOKS) })),
+      shelves: libraryShelves_preview(
+        libraryShelves_group({
+          books: entries.map((entry) => entry.book),
+          shelves: loaded.server.shelves,
+          order: BookOrders.Title,
+          look,
+        }),
+      ),
       entries: new Map(entries.map((entry) => [entry.book.contentHash, entry])),
       statusOf: () => "",
       // The preview takes no touches, so these never run.
@@ -113,7 +114,7 @@ function LookEditor({ loaded }: { loaded: Loaded }) {
           title: "Library look",
           headerRight: () => (
             <View style={styles.headerActions}>
-              <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setLook(DEFAULT_LOOK)} style={styles.defaults}>
+              <Pressable accessibilityRole="button" hitSlop={constants_hitArea.TEXT} onPress={() => setLook(constants_libraryLook.DEFAULT)} style={styles.defaults}>
                 <JlmrIconReset size="small" />
                 <Text style={styles.headerText}>Defaults</Text>
               </Pressable>
@@ -226,7 +227,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   headerText: {
-    fontSize: 15,
+    ...jlmrText.body,
     color: libraryColors.foreground,
   },
   save: {
@@ -240,8 +241,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   saveText: {
-    fontSize: 15,
-    fontWeight: "600",
+    ...jlmrText.heading4,
     color: libraryColors.accentFg,
   },
   error: {
@@ -260,12 +260,12 @@ const styles = StyleSheet.create({
     paddingTop: 12,
   },
   previewLabel: {
-    fontSize: 13,
+    ...jlmrText.small,
     fontWeight: "600",
     color: libraryColors.muted,
   },
   preview: {
-    height: PREVIEW_HEIGHT,
+    height: constants_lookPreview.HEIGHT,
     margin: 16,
     marginBottom: 0,
     overflow: "hidden",

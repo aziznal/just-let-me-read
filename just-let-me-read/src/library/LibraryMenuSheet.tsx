@@ -8,6 +8,7 @@ import { JlmrIconSync } from "@/lib/design-tokens/icons/JlmrIconSync";
 
 import { libraryColors } from "./library-colors";
 import { Sheet, SheetItem } from "./Sheet";
+import { jlmrText } from "@/lib/design-tokens/text";
 
 /** The header's "⋯" menu: the order of books, sync, shelves, the library look and sign out. */
 export function LibraryMenuSheet(props: {
@@ -54,7 +55,7 @@ const styles = StyleSheet.create({
   label: {
     paddingHorizontal: 20,
     paddingBottom: 4,
-    fontSize: 13,
+    ...jlmrText.small,
     color: libraryColors.muted,
   },
   separator: {

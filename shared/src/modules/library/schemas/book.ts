@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { constants_textLength } from "../../../constants/text-length";
+import { schema_jlmrDate_isoInstant } from "../../../date-and-time/iso-instant";
 import { constants_bookFile } from "../constants";
 import { schema_shelf } from "./shelf";
 
@@ -52,3 +53,17 @@ export const schema_editBook = schema_book.pick({ contentHash: true }).extend({
   coverHue: z.int().min(0).max(359).nullable(),
 });
 export type Schema_EditBook = z.infer<typeof schema_editBook>;
+
+/** A book as `library.listBooks` returns it. Every nullable field is null when unset or never read. */
+export const schema_listedBook = schema_book.extend({
+  customTitle: z.string().nullable(),
+  coverHue: schema_editBook.shape.coverHue,
+  furthestPage: z.int().nonnegative().nullable(),
+  lastReadAt: schema_jlmrDate_isoInstant.nullable(),
+  shelfId: schema_shelf.shape.id.nullable(),
+  /** When the reader last moved the book by hand. */
+  shelvedAt: schema_jlmrDate_isoInstant.nullable(),
+  /** When storage got a checked copy of the PDF. */
+  uploadedAt: schema_jlmrDate_isoInstant.nullable(),
+});
+export type Schema_ListedBook = z.infer<typeof schema_listedBook>;

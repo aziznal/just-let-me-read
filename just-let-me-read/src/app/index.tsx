@@ -40,7 +40,6 @@ import {
   libraryBook_state,
 } from "@jlmr/shared/modules/library/library-book";
 import { libraryShelves_group } from "@jlmr/shared/modules/library/library-shelves";
-import { schema_libraryLook } from "@jlmr/shared/modules/library/schemas/library-look";
 import type { Schema_Shelf } from "@jlmr/shared/modules/library/schemas/shelf";
 import { type BookOrder, BookOrders } from "@jlmr/shared/modules/library/types/book-order";
 import { BookProgressStates } from "@jlmr/shared/modules/library/types/book-progress-state";
@@ -64,9 +63,18 @@ import { ShelfView } from "../library/ShelfView";
 import { ShelvesSheet } from "../library/ShelvesSheet";
 import { formatMegabytes } from "../library/format-megabytes";
 import { useSyncNow } from "../library/use-sync-now";
-import type { Schema_LibraryBook } from "../modules/library/schemas/library-book";
+import type { Schema_LibraryBook } from "@/modules/library/schemas/library-book";
 import { service_library_addBooks } from "../modules/library/services/add-books";
 import { service_library_load } from "../modules/library/services/load-library";
+import { jlmrText } from "@/lib/design-tokens/text";
+import { constants_hitArea } from "@/lib/design-tokens/hit-area";
+import { constants_libraryLook } from "@jlmr/shared/modules/library/constants";
+
+const constants_addButton = {
+  // In px: the round add button's size and its distance from the screen edges.
+  SIZE: 56,
+  MARGIN: 24,
+};
 
 export default function Library() {
   const insets = useSafeAreaInsets();
@@ -167,7 +175,7 @@ export default function Library() {
   }, [userId, books, uploads.confirmed]);
 
   const serverHere = userId !== null && server?.userId === userId ? server : null;
-  const look = serverHere?.look ?? DEFAULT_LOOK;
+  const look = serverHere?.look ?? constants_libraryLook.DEFAULT;
   const entries = useMemo(
     () =>
       libraryEntries_merge({
@@ -324,7 +332,7 @@ export default function Library() {
     onEditShelves: () => setEditingShelves(true),
     refreshControl:
       userId === null ? undefined : <RefreshControl refreshing={syncing} onRefresh={() => void syncNow()} />,
-    bottomPadding: insets.bottom + FAB_MARGIN + FAB_SIZE + FAB_MARGIN,
+    bottomPadding: insets.bottom + constants_addButton.MARGIN + constants_addButton.SIZE + constants_addButton.MARGIN,
   };
 
   return (
@@ -334,7 +342,7 @@ export default function Library() {
           options={{
             title: "Library",
             headerRight: () => (
-              <Pressable accessibilityRole="button" accessibilityLabel="More" hitSlop={12} onPress={() => setMenuOpen(true)}>
+              <Pressable accessibilityRole="button" accessibilityLabel="More" hitSlop={constants_hitArea.ICON} onPress={() => setMenuOpen(true)}>
                 <JlmrIconEllipsis />
               </Pressable>
             ),
@@ -360,7 +368,7 @@ export default function Library() {
             style={styles.searchInput}
           />
           {query !== "" && (
-            <Pressable accessibilityRole="button" accessibilityLabel="Clear the search" hitSlop={12} onPress={() => setQuery("")}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Clear the search" hitSlop={constants_hitArea.ICON} onPress={() => setQuery("")}>
               <JlmrIconClose size="small" color="muted" />
             </Pressable>
           )}
@@ -386,7 +394,7 @@ export default function Library() {
         )}
         <Pressable
           accessibilityLabel="Add books"
-          style={[styles.fab, { bottom: insets.bottom + FAB_MARGIN }]}
+          style={[styles.fab, { bottom: insets.bottom + constants_addButton.MARGIN }]}
           onPress={() => {
             pickBooks().catch((pickError: unknown) => setError(String(pickError)));
           }}
@@ -504,11 +512,7 @@ function libraryErrorMessage(
   }
 }
 
-const DEFAULT_LOOK = schema_libraryLook.parse({});
-
 // The list ends with room for the add button, so the last row can scroll clear of it.
-const FAB_SIZE = 56;
-const FAB_MARGIN = 24;
 
 const styles = StyleSheet.create({
   screen: {
@@ -536,15 +540,15 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     minWidth: 0,
-    fontSize: 16,
+    ...jlmrText.body,
     color: libraryColors.foreground,
   },
   fab: {
     position: "absolute",
-    right: FAB_MARGIN,
-    width: FAB_SIZE,
-    height: FAB_SIZE,
-    borderRadius: FAB_SIZE / 2,
+    right: constants_addButton.MARGIN,
+    width: constants_addButton.SIZE,
+    height: constants_addButton.SIZE,
+    borderRadius: constants_addButton.SIZE / 2,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: libraryColors.accent,

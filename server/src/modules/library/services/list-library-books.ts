@@ -4,6 +4,7 @@ import { asc, eq, max } from "drizzle-orm";
 import type { DatabaseClient } from "#/integrations/drizzle/drizzle-client.ts";
 import { tryCatchDb } from "#/lib/try-catch-db.ts";
 import type { Schema_User } from "@jlmr/shared/modules/auth/schemas/user";
+import type { Schema_ListedBook } from "@jlmr/shared/modules/library/schemas/book";
 import { table_readingSession } from "#/modules/reading-session/db/index.ts";
 
 import { table_book } from "../db/index.ts";
@@ -48,5 +49,5 @@ export async function service_library_listBooks(ctx: { db: DatabaseClient }, arg
   );
   if (findErr) return err({ reason: "library/list-books/load-failed" });
 
-  return ok({ books });
+  return ok({ books: books satisfies Schema_ListedBook[] });
 }

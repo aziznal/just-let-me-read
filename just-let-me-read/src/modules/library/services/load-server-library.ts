@@ -1,7 +1,7 @@
-import { schema_libraryLook } from "@jlmr/shared/modules/library/schemas/library-look";
 import { err, ok, tryCatch } from "@jlmr/shared/result";
 
 import type { orpcClient } from "@/integrations/orpc/client";
+import { constants_libraryLook } from "@jlmr/shared/modules/library/constants";
 
 export async function service_serverLibrary_load(ctx: { orpc: typeof orpcClient }) {
   const [requestError, answers] = await tryCatch(() =>
@@ -15,6 +15,6 @@ export async function service_serverLibrary_load(ctx: { orpc: typeof orpcClient 
   return ok({
     books: listed.books,
     shelves: shelves.shelves,
-    look: lookRejected ? schema_libraryLook.parse({}) : look.look,
+    look: lookRejected ? constants_libraryLook.DEFAULT : look.look,
   });
 }

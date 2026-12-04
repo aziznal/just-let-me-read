@@ -10,6 +10,7 @@ import { service_serverLibrary_editBook } from "@/modules/library/services/edit-
 import { BookCover } from "./BookCover";
 import { libraryColors } from "./library-colors";
 import { Sheet } from "./Sheet";
+import { jlmrText } from "@/lib/design-tokens/text";
 
 /** Edits the reader's own title and cover color for one book, with a live cover beside the fields. */
 export function EditBookSheet({
@@ -120,8 +121,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   heading: {
-    fontSize: 20,
-    fontWeight: "600",
+    ...jlmrText.heading3,
     color: libraryColors.foreground,
   },
   top: {
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   label: {
-    fontSize: 13,
+    ...jlmrText.small,
     color: libraryColors.muted,
   },
   input: {
@@ -143,11 +143,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 6,
     borderColor: libraryColors.border,
-    fontSize: 16,
+    ...jlmrText.body,
     color: libraryColors.foreground,
   },
   link: {
-    fontSize: 13,
+    ...jlmrText.small,
     color: libraryColors.accent,
   },
   hues: {
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
     borderColor: libraryColors.border,
   },
   autoText: {
-    fontSize: 14,
+    ...jlmrText.small,
     color: libraryColors.foreground,
   },
   swatch: {
@@ -191,15 +191,14 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   buttonText: {
-    fontSize: 16,
+    ...jlmrText.body,
     color: libraryColors.foreground,
   },
   primary: {
     backgroundColor: libraryColors.accent,
   },
   primaryText: {
-    fontSize: 16,
-    fontWeight: "600",
+    ...jlmrText.heading4,
     color: libraryColors.accentFg,
   },
 });

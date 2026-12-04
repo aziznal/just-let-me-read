@@ -7,7 +7,7 @@ import { eq } from "drizzle-orm";
 import type { DatabaseClient } from "@/integrations/drizzle/drizzle-client";
 
 import { table_bookUpload } from "../db";
-import { bookFileUri } from "../library-files";
+import { libraryFiles_bookUri } from "../library-files";
 import type { Schema_LibraryBook } from "../schemas/library-book";
 import { type BookSyncState, BookSyncStates } from "../types/book-sync-state";
 
@@ -31,7 +31,7 @@ export async function service_bookSync_listStates(
       states.set(book.id, BookSyncStates.Synced);
       continue;
     }
-    const [sizeError, size] = tryCatchSync(() => new File(bookFileUri(book.id)).size);
+    const [sizeError, size] = tryCatchSync(() => new File(libraryFiles_bookUri(book.id)).size);
     // A size that cannot be read counts as uploadable, so the uploader reports the real problem.
     if (sizeError) {
       states.set(book.id, BookSyncStates.DeviceOnly);

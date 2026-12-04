@@ -1,4 +1,5 @@
-import { type ListedBook, type LibraryBook, libraryBook_from } from "@jlmr/shared/modules/library/library-book";
+import type { Schema_ListedBook } from "@jlmr/shared/modules/library/schemas/book";
+import { type LibraryBook, libraryBook_from } from "@jlmr/shared/modules/library/library-book";
 
 import type { MissingBook } from "@/modules/library/book-downloader";
 import type { Schema_LibraryBook } from "@/modules/library/schemas/library-book";
@@ -23,7 +24,7 @@ export type LibraryEntry = {
  */
 export function libraryEntries_merge(args: {
   local: Schema_LibraryBook[];
-  server: ListedBook[] | null;
+  server: Schema_ListedBook[] | null;
   serverOnly: MissingBook[];
 }): LibraryEntry[] {
   const localByHash = new Map(args.local.map((book) => [book.contentHash, book]));

@@ -24,8 +24,7 @@ export const constants_bookSpine = {
   CHAR_WIDTH: 0.55,
   // The share of the spine's height the title may fill, leaving room for the bands.
   TITLE_SHARE: 0.72,
-  // In px: the gap between two spines, and the inner padding of a board.
-  GAP: 2,
+  // In px: the inner padding of a board.
   BOARD_PADDING: 24,
 };
 

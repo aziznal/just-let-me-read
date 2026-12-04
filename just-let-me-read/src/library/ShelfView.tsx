@@ -1,4 +1,6 @@
-import { type LibraryBook, libraryBook_spineSize } from "@jlmr/shared/modules/library/library-book";
+import { constants_libraryShelf } from "@jlmr/shared/modules/library/constants";
+import type { LibraryBook } from "@jlmr/shared/modules/library/library-book";
+import { libraryShelf_packBoards } from "@jlmr/shared/modules/library/library-shelves";
 import type { Schema_LibraryLook } from "@jlmr/shared/modules/library/schemas/library-look";
 import { useMemo, useState } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
@@ -9,41 +11,35 @@ import { libraryColors } from "./library-colors";
 import { useLibraryLook } from "./library-look-context";
 import type { LibraryViewProps } from "./library-view-props";
 import { ShelfTitle } from "./ShelfTitle";
+import { jlmrText } from "@/lib/design-tokens/text";
 
-const FRAME = 10;
-const BOARD_PADDING = 10;
-const GAP = 2;
-const SIDE = 12;
+const constants_shelfView = {
+  // In px: the screen margin, the bookcase frame, and the inner padding of a board.
+  SIDE: 12,
+  FRAME: 10,
+  BOARD_PADDING: 10,
+};
 
 type ShelfRow =
   | { kind: "title"; key: string; shelf: LibraryViewProps["shelves"][number] }
   | { kind: "board"; key: string; shelf: LibraryViewProps["shelves"][number]; books: LibraryBook[]; first: boolean };
 
-/** Packs spines into boards as wide as the bookcase, the way books fill a real shelf. */
+/** One title row per shelf, then the shelf's boards. An empty shelf still gets one board, so a new shelf shows. */
 function shelfView_rows(shelves: LibraryViewProps["shelves"], width: number, look: Schema_LibraryLook): ShelfRow[] {
-  const room = width - 2 * SIDE - 2 * FRAME - 2 * BOARD_PADDING;
-  const rows: ShelfRow[] = [];
-  for (const shelf of shelves) {
-    rows.push({ kind: "title", key: `title-${shelf.key}`, shelf });
-    let board: LibraryBook[] = [];
-    let used = 0;
-    let first = true;
-    const push = () => {
-      rows.push({ kind: "board", key: `board-${shelf.key}-${rows.length}`, shelf, books: board, first });
-      first = false;
-      board = [];
-      used = 0;
-    };
-    for (const book of shelf.books) {
-      const spine = libraryBook_spineSize(book, look).width + GAP;
-      if (board.length > 0 && used + spine > room) push();
-      board.push(book);
-      used += spine;
-    }
-    // An empty shelf still shows one board, so a new shelf is visible before it holds a book.
-    if (board.length > 0 || first) push();
-  }
-  return rows;
+  const room = width - 2 * (constants_shelfView.SIDE + constants_shelfView.FRAME + constants_shelfView.BOARD_PADDING);
+  return shelves.flatMap((shelf): ShelfRow[] => {
+    const boards = libraryShelf_packBoards(shelf.books, room, look);
+    return [
+      { kind: "title", key: `title-${shelf.key}`, shelf },
+      ...(boards.length === 0 ? [[]] : boards).map((books, index) => ({
+        kind: "board" as const,
+        key: `board-${shelf.key}-${index}`,
+        shelf,
+        books,
+        first: index === 0,
+      })),
+    ];
+  });
 }
 
 /**
@@ -54,7 +50,7 @@ export function ShelfView(props: LibraryViewProps) {
   const look = useLibraryLook();
   const [width, setWidth] = useState(0);
   const rows = useMemo(() => (width === 0 ? [] : shelfView_rows(props.shelves, width, look)), [props.shelves, width, look]);
-  const boardHeight = 230 * look.bookScale;
+  const boardHeight = constants_libraryShelf.BOARD_HEIGHT * look.bookScale;
 
   return (
     <FlatList
@@ -96,28 +92,28 @@ export function ShelfView(props: LibraryViewProps) {
 
 const styles = StyleSheet.create({
   case: {
-    marginHorizontal: SIDE,
-    borderLeftWidth: FRAME,
-    borderRightWidth: FRAME,
+    marginHorizontal: constants_shelfView.SIDE,
+    borderLeftWidth: constants_shelfView.FRAME,
+    borderRightWidth: constants_shelfView.FRAME,
     borderColor: libraryColors.woodDark,
     backgroundColor: libraryColors.shelfBack,
   },
   caseTop: {
-    borderTopWidth: FRAME,
+    borderTopWidth: constants_shelfView.FRAME,
     borderTopLeftRadius: 6,
     borderTopRightRadius: 6,
   },
   books: {
     flexDirection: "row",
     alignItems: "flex-end",
-    gap: GAP,
-    paddingHorizontal: BOARD_PADDING,
+    gap: constants_libraryShelf.SPINE_GAP,
+    paddingHorizontal: constants_shelfView.BOARD_PADDING,
     paddingTop: 18,
   },
   empty: {
     alignSelf: "center",
     color: libraryColors.muted,
-    fontSize: 13,
+    ...jlmrText.small,
   },
   board: {
     height: 12,

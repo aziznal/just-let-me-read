@@ -13,6 +13,8 @@ import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "r
 import { JlmrIconClose } from "@/lib/design-tokens/icons/JlmrIconClose";
 
 import type { ReaderSettings } from "./readerSettings";
+import { jlmrText } from "@/lib/design-tokens/text";
+import { constants_hitArea } from "@/lib/design-tokens/hit-area";
 
 const AXIS_OPTIONS: { value: AxisMode; label: string }[] = [
   { value: AxisModes.Free, label: "Free" },
@@ -49,7 +51,7 @@ export function ReaderSettingsModal({
         <Pressable style={styles.card} onPress={() => {}}>
           <View style={styles.header}>
             <Text style={styles.title}>Settings</Text>
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close settings" hitSlop={8}>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close settings" hitSlop={constants_hitArea.ICON}>
               <JlmrIconClose />
             </Pressable>
           </View>
@@ -188,8 +190,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   title: {
-    fontSize: 18,
-    fontWeight: "600",
+    ...jlmrText.heading3,
   },
   row: {
     gap: 8,

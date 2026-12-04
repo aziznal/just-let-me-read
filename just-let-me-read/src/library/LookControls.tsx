@@ -5,6 +5,7 @@ import { JlmrIconMinus } from "@/lib/design-tokens/icons/JlmrIconMinus";
 import { JlmrIconPlus } from "@/lib/design-tokens/icons/JlmrIconPlus";
 
 import { libraryColors } from "./library-colors";
+import { jlmrText } from "@/lib/design-tokens/text";
 
 /** A titled box of controls on the look screen. */
 export function LookGroup({ title, children }: { title: string; children: ReactNode }) {
@@ -117,20 +118,19 @@ const styles = StyleSheet.create({
   },
   groupTitle: {
     fontFamily: "serif",
-    fontSize: 18,
-    fontWeight: "600",
+    ...jlmrText.heading3,
     color: libraryColors.foreground,
   },
   control: {
     gap: 8,
   },
   label: {
-    fontSize: 14,
+    ...jlmrText.small,
     fontWeight: "600",
     color: libraryColors.foreground,
   },
   detail: {
-    fontSize: 13,
+    ...jlmrText.small,
     color: libraryColors.muted,
   },
   segments: {
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
     backgroundColor: libraryColors.accentSoft,
   },
   pillText: {
-    fontSize: 14,
+    ...jlmrText.small,
     color: libraryColors.foreground,
   },
   pillTextChosen: {

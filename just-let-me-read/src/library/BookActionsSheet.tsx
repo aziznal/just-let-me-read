@@ -14,6 +14,7 @@ import { JlmrIconTrash } from "@/lib/design-tokens/icons/JlmrIconTrash";
 import { libraryColors } from "./library-colors";
 import type { LibraryEntry } from "./library-entry";
 import { Sheet, SheetItem } from "./Sheet";
+import { jlmrText } from "@/lib/design-tokens/text";
 
 type Step = "actions" | "move" | "new-shelf" | "remove" | "delete";
 
@@ -178,7 +179,7 @@ const styles = StyleSheet.create({
   title: {
     paddingHorizontal: 20,
     paddingBottom: 8,
-    fontSize: 13,
+    ...jlmrText.small,
     color: libraryColors.muted,
   },
   move: {
@@ -186,8 +187,7 @@ const styles = StyleSheet.create({
   },
   body: {
     paddingHorizontal: 20,
-    fontSize: 15,
-    lineHeight: 21,
+    ...jlmrText.body,
     color: libraryColors.muted,
   },
   confirm: {
@@ -195,8 +195,7 @@ const styles = StyleSheet.create({
   },
   confirmTitle: {
     paddingHorizontal: 20,
-    fontSize: 20,
-    fontWeight: "600",
+    ...jlmrText.heading3,
     color: libraryColors.foreground,
   },
   buttons: {
@@ -212,7 +211,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   buttonText: {
-    fontSize: 16,
+    ...jlmrText.body,
     color: libraryColors.foreground,
   },
   danger: {
@@ -222,8 +221,7 @@ const styles = StyleSheet.create({
     backgroundColor: libraryColors.accent,
   },
   primaryText: {
-    fontSize: 16,
-    fontWeight: "600",
+    ...jlmrText.heading4,
     color: libraryColors.accentFg,
   },
   disabled: {
@@ -241,12 +239,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 6,
     borderColor: libraryColors.border,
-    fontSize: 16,
+    ...jlmrText.body,
     color: libraryColors.foreground,
   },
   dangerText: {
-    fontSize: 16,
-    fontWeight: "600",
+    ...jlmrText.heading4,
     color: libraryColors.dangerFg,
   },
 });

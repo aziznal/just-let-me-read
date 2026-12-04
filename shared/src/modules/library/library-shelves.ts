@@ -1,5 +1,6 @@
 import { exhaustiveGuard } from "../../result";
-import { type LibraryBook, libraryBook_byRecent, libraryBook_order } from "./library-book";
+import { constants_libraryShelf } from "./constants";
+import { type LibraryBook, libraryBook_byRecent, libraryBook_order, libraryBook_spineSize } from "./library-book";
 import type { Schema_LibraryLook } from "./schemas/library-look";
 import type { Schema_Shelf } from "./schemas/shelf";
 import { type BookOrder, BookOrders } from "./types/book-order";
@@ -71,4 +72,31 @@ export function libraryShelf_dropTarget(shelf: LibraryShelf): Schema_Shelf["id"]
     default:
       return exhaustiveGuard(shelf.kind);
   }
+}
+
+/** Packs spines into boards no wider than `room` px, the way books fill a real shelf. */
+export function libraryShelf_packBoards(books: LibraryBook[], room: number, look: Schema_LibraryLook): LibraryBook[][] {
+  const boards: LibraryBook[][] = [];
+  let board: LibraryBook[] = [];
+  let used = 0;
+  for (const book of books) {
+    const spine = libraryBook_spineSize(book, look).width + constants_libraryShelf.SPINE_GAP;
+    if (board.length > 0 && used + spine > room) {
+      boards.push(board);
+      board = [];
+      used = 0;
+    }
+    board.push(book);
+    used += spine;
+  }
+  if (board.length > 0) boards.push(board);
+  return boards;
+}
+
+/** The first shelves that hold books, each cut to a few books, for the look screen's preview. */
+export function libraryShelves_preview(shelves: LibraryShelf[]): LibraryShelf[] {
+  return shelves
+    .filter((shelf) => shelf.books.length > 0)
+    .slice(0, constants_libraryShelf.PREVIEW_SHELVES)
+    .map((shelf) => ({ ...shelf, books: shelf.books.slice(0, constants_libraryShelf.PREVIEW_BOOKS) }));
 }

@@ -1,4 +1,4 @@
-import type { Schema_LibraryBook } from "../modules/library/schemas/library-book";
+import type { Schema_LibraryBook } from "@/modules/library/schemas/library-book";
 import { File, Paths } from "expo-file-system";
 import { z } from "zod";
 
@@ -16,13 +16,13 @@ export function bookReaderSettings_file(contentHash: Schema_LibraryBook["content
 }
 
 /** The book's saved settings. A setting missing from the file takes its default. */
-export async function loadBookReaderSettings(contentHash: Schema_LibraryBook["contentHash"]): Promise<BookReaderSettings> {
+export async function bookReaderSettings_load(contentHash: Schema_LibraryBook["contentHash"]): Promise<BookReaderSettings> {
   const file = bookReaderSettings_file(contentHash);
   if (!file.exists) return schema_bookReaderSettings.parse({});
   return schema_bookReaderSettings.parse(JSON.parse(await file.text()));
 }
 
-export async function saveBookReaderSettings(
+export async function bookReaderSettings_save(
   contentHash: Schema_LibraryBook["contentHash"],
   settings: BookReaderSettings,
 ): Promise<void> {

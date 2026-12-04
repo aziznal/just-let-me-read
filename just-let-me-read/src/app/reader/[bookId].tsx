@@ -21,7 +21,7 @@ import { schema_user } from "@jlmr/shared/modules/auth/schemas/user";
 
 import PdfPages, { type PageSize } from "../../../modules/pdf-pages";
 import { PageList, type PageListHandle } from "../../reader/PageList";
-import { bookFileUri } from "../../modules/library/library-files";
+import { libraryFiles_bookUri } from "../../modules/library/library-files";
 import type { Schema_LibraryBook } from "../../modules/library/schemas/library-book";
 import { service_library_load } from "../../modules/library/services/load-library";
 import { service_localTracking_get } from "../../modules/tracking/services/get-local-tracking";
@@ -30,9 +30,9 @@ import { findMarginBand, type HorizontalBand } from "../../reader/contentBounds"
 import { BookmarkRibbon, type ScreenArea } from "../../reader/BookmarkRibbon";
 import {
   type BookReaderSettings,
-  loadBookReaderSettings,
-  saveBookReaderSettings,
-} from "../../reader/bookReaderSettings";
+  bookReaderSettings_load,
+  bookReaderSettings_save,
+} from "@/modules/reader/book-reader-settings";
 import {
   loadReaderSettings,
   type ReaderSettings,
@@ -45,8 +45,10 @@ import { ReaderNote } from "../../reader/ReaderNote";
 import { ReaderSettingsModal } from "../../reader/ReaderSettingsModal";
 import { ReaderToolbar } from "../../reader/ReaderToolbar";
 
-// How long the note about another device's spot stays up.
-const CONTINUED_NOTE_MS = 6 * 1000;
+const constants_continuedNote = {
+  // How long the note about another device's spot stays up.
+  VISIBLE_MS: 6 * 1000,
+};
 
 type ContinuedFrom = NonNullable<ReturnType<typeof openingSpot_pick>["continuedFrom"]>;
 
@@ -123,10 +125,10 @@ export default function Reader() {
           setBook({ status: "error", message: bookOpenErrorMessage(spotError.reason) });
           return;
         }
-        const uri = bookFileUri(found.id);
+        const uri = libraryFiles_bookUri(found.id);
         const [loadedSettings, loadedBookSettings, pageSizes, opening] = await Promise.all([
           loadReaderSettings(),
-          loadBookReaderSettings(found.contentHash),
+          bookReaderSettings_load(found.contentHash),
           PdfPages.getPageSizes(uri),
           pickOpeningSpot(found.contentHash, spot, userId !== null),
         ]);
@@ -152,13 +154,13 @@ export default function Reader() {
 
   useEffect(() => {
     if (continuedFrom === null) return;
-    const timer = setTimeout(() => setContinuedFrom(null), CONTINUED_NOTE_MS);
+    const timer = setTimeout(() => setContinuedFrom(null), constants_continuedNote.VISIBLE_MS);
     return () => clearTimeout(timer);
   }, [continuedFrom]);
 
   useEffect(() => {
     if (!bookmarkJustHidden) return;
-    const timer = setTimeout(() => setBookmarkJustHidden(false), CONTINUED_NOTE_MS);
+    const timer = setTimeout(() => setBookmarkJustHidden(false), constants_continuedNote.VISIBLE_MS);
     return () => clearTimeout(timer);
   }, [bookmarkJustHidden]);
 
@@ -201,7 +203,7 @@ export default function Reader() {
       if (book.status !== "ready") return;
       const changed = { ...bookSettings, ...change };
       setBookSettings(changed);
-      saveBookReaderSettings(book.contentHash, changed).catch((error: unknown) => {
+      bookReaderSettings_save(book.contentHash, changed).catch((error: unknown) => {
         console.warn("Saving the book's reader settings failed", error);
       });
     }

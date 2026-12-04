@@ -1,27 +1,11 @@
 import { oklch_toHex } from "../../color/oklch";
-import type { Schema_JlmrDate_IsoInstant } from "../../date-and-time/iso-instant";
 import { exhaustiveGuard } from "../../result";
-import type { Schema_Book } from "./schemas/book";
+import type { Schema_Book, Schema_ListedBook } from "./schemas/book";
 import type { Schema_LibraryLook } from "./schemas/library-look";
-import type { Schema_Shelf } from "./schemas/shelf";
 import { type BookOrder, BookOrders } from "./types/book-order";
 import { type BookProgressState, BookProgressStates } from "./types/book-progress-state";
 import { type CoverPalette, CoverPalettes } from "./types/cover-palette";
 import { SpineWidths } from "./types/spine-width";
-
-export type ListedBook = {
-  contentHash: Schema_Book["contentHash"];
-  title: string;
-  customTitle: string | null;
-  coverHue: number | null;
-  pageCount: number;
-  furthestPage: number | null;
-  lastReadAt: Schema_JlmrDate_IsoInstant | null;
-  shelfId: Schema_Shelf["id"] | null;
-  /** When the reader last moved the book by hand. Null when never moved. */
-  shelvedAt: Schema_JlmrDate_IsoInstant | null;
-  uploadedAt: Schema_JlmrDate_IsoInstant | null;
-};
 
 /** A book as the library shows it: the reader's own title and hue applied, and nothing unset left to check. */
 export type LibraryBook = {
@@ -35,14 +19,14 @@ export type LibraryBook = {
   seed: number;
   pageCount: number;
   furthestPage: number | null;
-  lastReadAt: ListedBook["lastReadAt"];
-  shelfId: ListedBook["shelfId"];
-  shelvedAt: ListedBook["shelvedAt"];
+  lastReadAt: Schema_ListedBook["lastReadAt"];
+  shelfId: Schema_ListedBook["shelfId"];
+  shelvedAt: Schema_ListedBook["shelvedAt"];
   /** False until the PDF reaches the server, so no device can open the book yet. */
   uploaded: boolean;
 };
 
-export function libraryBook_from(book: ListedBook): LibraryBook {
+export function libraryBook_from(book: Schema_ListedBook): LibraryBook {
   const seed = libraryBook_hash(book.title);
   return {
     contentHash: book.contentHash,

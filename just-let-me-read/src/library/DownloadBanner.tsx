@@ -4,6 +4,7 @@ import type { BookDownloaderState } from "../modules/library/book-downloader";
 import { BookDownloaderStatuses } from "../modules/library/types/book-downloader-status";
 
 import { formatMegabytes } from "./format-megabytes";
+import { constants_hitArea } from "@/lib/design-tokens/hit-area";
 
 type DownloadBannerProps = {
   state: BookDownloaderState;
@@ -31,10 +32,10 @@ export function DownloadBanner({ state, onDownload, onNotNow }: DownloadBannerPr
             {state.bookCount === 1 ? "1 book" : `${state.bookCount} books`} from your other devices (
             {formatMegabytes(state.totalBytes)}). You are on mobile data.
           </Text>
-          <Pressable accessibilityRole="button" hitSlop={8} onPress={onNotNow}>
+          <Pressable accessibilityRole="button" hitSlop={constants_hitArea.TEXT} onPress={onNotNow}>
             <Text style={styles.secondary}>Not now</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" hitSlop={8} onPress={onDownload}>
+          <Pressable accessibilityRole="button" hitSlop={constants_hitArea.TEXT} onPress={onDownload}>
             <Text style={styles.primary}>Download</Text>
           </Pressable>
         </View>

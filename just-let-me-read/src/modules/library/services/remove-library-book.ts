@@ -6,10 +6,10 @@ import { File } from "expo-file-system";
 
 import type { DatabaseClient } from "@/integrations/drizzle/drizzle-client";
 
-import { bookReaderSettings_file } from "../../../reader/bookReaderSettings";
+import { bookReaderSettings_file } from "@/modules/reader/book-reader-settings";
 import { table_serverTracking } from "../../tracking/db";
 import { table_bookRemoval, table_libraryBook } from "../db";
-import { bookFileUri, bookPageCacheFolder } from "../library-files";
+import { libraryFiles_bookUri, libraryFiles_pageCacheFolder } from "../library-files";
 import type { Schema_LibraryBook } from "../schemas/library-book";
 
 /**
@@ -68,9 +68,9 @@ export async function service_library_removeFromDevice(
   // The row is gone, so a file left behind only costs space. Each failure is reported and skipped.
   const leftBehind: string[] = [];
   for (const [name, entry] of Object.entries({
-    pdf: new File(bookFileUri(args.book.id)),
+    pdf: new File(libraryFiles_bookUri(args.book.id)),
     settings: bookReaderSettings_file(args.book.contentHash),
-    pages: bookPageCacheFolder(args.book.id),
+    pages: libraryFiles_pageCacheFolder(args.book.id),
   })) {
     const [fileError] = tryCatchSync(() => {
       if (entry.exists) entry.delete();

@@ -12,11 +12,15 @@ import { BookProgressBar } from "./BookProgressBar";
 import { libraryColors } from "./library-colors";
 import type { LibraryViewProps } from "./library-view-props";
 import { ShelfTitle } from "./ShelfTitle";
+import { jlmrText } from "@/lib/design-tokens/text";
 
-const SIDE = 16;
-const GAP = 14;
-const MIN_COVER = 96;
-const RECENT_COVER = 132;
+const constants_coversView = {
+  // In px: the screen margin, the gap between covers, the narrowest grid cover, and a cover on the recent row.
+  SIDE: 16,
+  GAP: 14,
+  MIN_COVER: 96,
+  RECENT_COVER: 132,
+};
 
 type CoverRow =
   | { kind: "title"; key: string; shelf: LibraryViewProps["shelves"][number] }
@@ -27,8 +31,8 @@ type CoverRow =
 /** The library as covers: "Recently read" as a sideways row, every other shelf as a grid. */
 export function CoversView(props: LibraryViewProps) {
   const [width, setWidth] = useState(0);
-  const columns = Math.max(Math.floor((width - 2 * SIDE + GAP) / (MIN_COVER + GAP)), 2);
-  const coverWidth = (width - 2 * SIDE - (columns - 1) * GAP) / columns;
+  const columns = Math.max(Math.floor((width - 2 * constants_coversView.SIDE + constants_coversView.GAP) / (constants_coversView.MIN_COVER + constants_coversView.GAP)), 2);
+  const coverWidth = (width - 2 * constants_coversView.SIDE - (columns - 1) * constants_coversView.GAP) / columns;
   const rows = useMemo(() => {
     const result: CoverRow[] = [];
     for (const shelf of props.shelves) {
@@ -72,8 +76,8 @@ export function CoversView(props: LibraryViewProps) {
                   const entry = props.entries.get(book.contentHash);
                   if (entry === undefined) return null;
                   return (
-                    <DraggableBook key={book.contentHash} entry={entry} style={{ width: RECENT_COVER }}>
-                      <BookCover book={book} width={RECENT_COVER} />
+                    <DraggableBook key={book.contentHash} entry={entry} style={{ width: constants_coversView.RECENT_COVER }}>
+                      <BookCover book={book} width={constants_coversView.RECENT_COVER} />
                       <View style={styles.recentProgress}>
                         <BookProgressBar value={libraryBook_progress(book) ?? 0} />
                       </View>
@@ -121,7 +125,7 @@ export function CoversView(props: LibraryViewProps) {
 const styles = StyleSheet.create({
   recent: {
     gap: 18,
-    paddingHorizontal: SIDE,
+    paddingHorizontal: constants_coversView.SIDE,
     paddingBottom: 8,
   },
   recentProgress: {
@@ -129,18 +133,17 @@ const styles = StyleSheet.create({
   },
   grid: {
     flexDirection: "row",
-    gap: GAP,
-    paddingHorizontal: SIDE,
+    gap: constants_coversView.GAP,
+    paddingHorizontal: constants_coversView.SIDE,
     paddingBottom: 18,
   },
   title: {
     marginTop: 6,
-    fontSize: 13,
-    lineHeight: 17,
+    ...jlmrText.small,
     color: libraryColors.foreground,
   },
   status: {
-    fontSize: 12,
+    ...jlmrText.small,
     color: libraryColors.muted,
   },
   finished: {
@@ -155,8 +158,8 @@ const styles = StyleSheet.create({
     backgroundColor: libraryColors.accent,
   },
   empty: {
-    paddingHorizontal: SIDE,
+    paddingHorizontal: constants_coversView.SIDE,
     color: libraryColors.muted,
-    fontSize: 13,
+    ...jlmrText.small,
   },
 });

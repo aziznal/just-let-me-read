@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { JlmrIconCheck } from "@/lib/design-tokens/icons/JlmrIconCheck";
 
 import { libraryColors } from "./library-colors";
+import { jlmrText } from "@/lib/design-tokens/text";
 
 /**
  * A panel that slides up from the bottom over a dimmed screen. The Android back button and a tap
@@ -85,7 +86,7 @@ const styles = StyleSheet.create({
   },
   itemText: {
     flexShrink: 1,
-    fontSize: 16,
+    ...jlmrText.body,
     color: libraryColors.foreground,
   },
   danger: {

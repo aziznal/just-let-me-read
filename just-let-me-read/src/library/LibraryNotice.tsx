@@ -1,7 +1,11 @@
 import { useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { constants_hitArea } from "@/lib/design-tokens/hit-area";
 
-const VISIBLE_MS = 6000;
+const constants_libraryNotice = {
+  // How long a library notice stays up.
+  VISIBLE_MS: 6000,
+};
 
 type LibraryNoticeProps = {
   message: string | null;
@@ -11,7 +15,7 @@ type LibraryNoticeProps = {
 export function LibraryNotice({ message, onDismiss }: LibraryNoticeProps) {
   useEffect(() => {
     if (message === null) return;
-    const timer = setTimeout(onDismiss, VISIBLE_MS);
+    const timer = setTimeout(onDismiss, constants_libraryNotice.VISIBLE_MS);
     return () => clearTimeout(timer);
   }, [message, onDismiss]);
 
@@ -19,7 +23,7 @@ export function LibraryNotice({ message, onDismiss }: LibraryNoticeProps) {
   return (
     <View style={styles.notice} accessibilityLiveRegion="polite">
       <Text style={styles.text}>{message}</Text>
-      <Pressable accessibilityRole="button" hitSlop={12} onPress={onDismiss}>
+      <Pressable accessibilityRole="button" hitSlop={constants_hitArea.TEXT} onPress={onDismiss}>
         <Text style={styles.action}>OK</Text>
       </Pressable>
     </View>

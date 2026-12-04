@@ -16,6 +16,8 @@ import { service_serverShelves_reorder } from "@/modules/library/services/reorde
 
 import { libraryColors } from "./library-colors";
 import { Sheet } from "./Sheet";
+import { jlmrText } from "@/lib/design-tokens/text";
+import { constants_hitArea } from "@/lib/design-tokens/hit-area";
 
 type Shelf = Pick<Schema_Shelf, "id" | "name">;
 
@@ -99,7 +101,7 @@ function ShelvesEditor({ shelves, bookCounts, onChanged, onClose }: Parameters<t
     <View style={styles.editor}>
       <View style={styles.titleRow}>
         <Text style={styles.heading}>Shelves</Text>
-        <Pressable accessibilityRole="button" hitSlop={12} onPress={onClose}>
+        <Pressable accessibilityRole="button" hitSlop={constants_hitArea.TEXT} onPress={onClose}>
           <Text style={styles.link}>Done</Text>
         </Pressable>
       </View>
@@ -208,8 +210,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   heading: {
-    fontSize: 20,
-    fontWeight: "600",
+    ...jlmrText.heading3,
     color: libraryColors.foreground,
   },
   list: {
@@ -231,13 +232,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 6,
     borderColor: libraryColors.border,
-    fontSize: 16,
+    ...jlmrText.body,
     color: libraryColors.foreground,
   },
   count: {
     minWidth: 24,
     textAlign: "center",
-    fontSize: 13,
+    ...jlmrText.small,
     color: libraryColors.muted,
   },
   icon: {
@@ -250,13 +251,11 @@ const styles = StyleSheet.create({
     opacity: 0.35,
   },
   muted: {
-    fontSize: 15,
-    lineHeight: 21,
+    ...jlmrText.body,
     color: libraryColors.muted,
   },
   link: {
-    fontSize: 16,
-    fontWeight: "600",
+    ...jlmrText.heading4,
     color: libraryColors.accent,
   },
   error: {
@@ -274,7 +273,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   buttonText: {
-    fontSize: 16,
+    ...jlmrText.body,
     color: libraryColors.foreground,
   },
   primary: {
@@ -286,16 +285,14 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   primaryText: {
-    fontSize: 16,
-    fontWeight: "600",
+    ...jlmrText.heading4,
     color: libraryColors.accentFg,
   },
   danger: {
     backgroundColor: libraryColors.danger,
   },
   dangerText: {
-    fontSize: 16,
-    fontWeight: "600",
+    ...jlmrText.heading4,
     color: libraryColors.dangerFg,
   },
 });

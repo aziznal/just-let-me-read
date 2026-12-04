@@ -4,7 +4,8 @@ import { JlmrIconCheck } from "#/lib/design-tokens/icons/JlmrIconCheck.tsx";
 import { JlmrIconHourglass } from "#/lib/design-tokens/icons/JlmrIconHourglass.tsx";
 
 import { constants_bookDrag } from "../constants.ts";
-import { bookDrag_source, useShelfDrop } from "../hooks/use-book-drag.ts";
+import { bookDrag_source } from "../book-drag.ts";
+import { useShelfDrop } from "../hooks/use-shelf-drop.ts";
 import {
   type LibraryBook,
   libraryBook_matches,

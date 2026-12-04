@@ -10,6 +10,8 @@ import { BookProgressBar } from "./BookProgressBar";
 import { libraryColors } from "./library-colors";
 import type { LibraryViewProps } from "./library-view-props";
 import { ShelfTitle } from "./ShelfTitle";
+import { jlmrText } from "@/lib/design-tokens/text";
+import { constants_hitArea } from "@/lib/design-tokens/hit-area";
 
 /**
  * The library as a list under each shelf. On a phone the web's three panes do not fit side by side,
@@ -55,7 +57,7 @@ export function DetailsView(props: LibraryViewProps) {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`More actions for ${book.title}`}
-              hitSlop={12}
+              hitSlop={constants_hitArea.ICON}
               onPress={() => props.onActions(entry)}
               style={styles.more}
             >
@@ -92,12 +94,11 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   title: {
-    fontSize: 15,
-    fontWeight: "600",
+    ...jlmrText.heading4,
     color: libraryColors.foreground,
   },
   status: {
-    fontSize: 13,
+    ...jlmrText.small,
     color: libraryColors.muted,
   },
   progress: {
@@ -110,6 +111,6 @@ const styles = StyleSheet.create({
   empty: {
     paddingHorizontal: 16,
     color: libraryColors.muted,
-    fontSize: 13,
+    ...jlmrText.small,
   },
 });

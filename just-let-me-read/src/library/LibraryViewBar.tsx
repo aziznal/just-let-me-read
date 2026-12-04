@@ -7,6 +7,7 @@ import { JlmrIconList } from "@/lib/design-tokens/icons/JlmrIconList";
 import { JlmrIconShelf } from "@/lib/design-tokens/icons/JlmrIconShelf";
 
 import { libraryColors } from "./library-colors";
+import { jlmrText } from "@/lib/design-tokens/text";
 
 const VIEW_ICONS: Record<LibraryView, (chosen: boolean) => ReactNode> = {
   [LibraryViews.Shelf]: (chosen) => <JlmrIconShelf size="small" color={chosen ? "foreground" : "muted"} />,
@@ -59,7 +60,7 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   label: {
-    fontSize: 14,
+    ...jlmrText.small,
     color: libraryColors.muted,
   },
   chosenLabel: {

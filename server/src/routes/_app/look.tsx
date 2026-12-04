@@ -1,4 +1,4 @@
-import { type Schema_LibraryLook, schema_libraryLook } from "@jlmr/shared/modules/library/schemas/library-look";
+import type { Schema_LibraryLook } from "@jlmr/shared/modules/library/schemas/library-look";
 import { coverFont_label, getCoverFonts } from "@jlmr/shared/modules/library/types/cover-font";
 import { coverPalette_label, getCoverPalettes } from "@jlmr/shared/modules/library/types/cover-palette";
 import { coverStyle_label, getCoverStyles } from "@jlmr/shared/modules/library/types/cover-style";
@@ -25,20 +25,16 @@ import { ShelfView } from "#/modules/library/components/ShelfView.tsx";
 import { LibraryLookContext } from "#/modules/library/hooks/use-library-look.ts";
 import type { LibraryActions } from "#/modules/library/library-actions.ts";
 import { libraryBook_from } from "@jlmr/shared/modules/library/library-book";
-import { libraryShelves_group } from "@jlmr/shared/modules/library/library-shelves";
+import { libraryShelves_group, libraryShelves_preview } from "@jlmr/shared/modules/library/library-shelves";
 import { BookOrders } from "@jlmr/shared/modules/library/types/book-order";
 import { type LibraryView, LibraryViews, libraryView_label } from "@jlmr/shared/modules/library/types/library-view";
+import { constants_libraryLook } from "@jlmr/shared/modules/library/constants";
 
 export const Route = createFileRoute("/_app/look")({
   head: () => ({ meta: [{ title: "Library look · Just Let Me Read" }] }),
   component: LibraryLook,
 });
 
-const DEFAULT_LOOK = schema_libraryLook.parse({});
-// The preview shows a few shelves with a few books each, enough to judge the look and fast to redraw.
-const PREVIEW_SHELVES = 3;
-const PREVIEW_BOOKS = 14;
-// The preview is inert, so its menus never open and these never run.
 const PREVIEW_ACTIONS: LibraryActions = {
   shelves: [],
   onEdit: () => undefined,
@@ -52,7 +48,7 @@ function LibraryLook() {
   const saved = useQuery(clientFn_getLibraryLook());
   // The screen opens on the saved look once it loads. Until then the controls wait.
   if (saved.isPending) return <p className="p-8 text-muted">Loading your library look…</p>;
-  return <LookEditor saved={saved.data?.look ?? DEFAULT_LOOK} />;
+  return <LookEditor saved={saved.data?.look ?? constants_libraryLook.DEFAULT} />;
 }
 
 function LookEditor({ saved }: { saved: Schema_LibraryLook }) {
@@ -70,15 +66,14 @@ function LookEditor({ saved }: { saved: Schema_LibraryLook }) {
 
   const shelves = useMemo(
     () =>
-      libraryShelves_group({
-        books: (listed.data?.books ?? []).map(libraryBook_from),
-        shelves: listedShelves.data?.shelves ?? [],
-        order: BookOrders.Title,
-        look,
-      })
-        .filter((shelf) => shelf.books.length > 0)
-        .slice(0, PREVIEW_SHELVES)
-        .map((shelf) => ({ ...shelf, books: shelf.books.slice(0, PREVIEW_BOOKS) })),
+      libraryShelves_preview(
+        libraryShelves_group({
+          books: (listed.data?.books ?? []).map(libraryBook_from),
+          shelves: listedShelves.data?.shelves ?? [],
+          order: BookOrders.Title,
+          look,
+        }),
+      ),
     [listed.data, listedShelves.data, look],
   );
 
@@ -94,7 +89,7 @@ function LookEditor({ saved }: { saved: Schema_LibraryLook }) {
           <div className="ml-auto flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setLook(DEFAULT_LOOK)}
+              onClick={() => setLook(constants_libraryLook.DEFAULT)}
               className="flex h-control-sm cursor-pointer items-center gap-1.5 rounded-sm px-2.5 text-small hover:bg-foreground/8"
             >
               <JlmrIconReset size="small" />

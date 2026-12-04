@@ -10,7 +10,7 @@ import type { orpcClient } from "@/integrations/orpc/client";
 import { constants_bookDownloader } from "../constants";
 import { table_bookUpload, table_libraryBook } from "../db";
 import { libraryBook_newId } from "../library-book-id";
-import { pdfsFolder } from "../library-files";
+import { libraryFiles_pdfsFolder } from "../library-files";
 import { schema_libraryBook } from "../schemas/library-book";
 
 /**
@@ -71,7 +71,7 @@ export async function service_bookDownload_download(
     return err({ reason: "book-download/download/hash-mismatch" });
   }
 
-  const folder = pdfsFolder;
+  const folder = libraryFiles_pdfsFolder;
   const [moveError] = tryCatchSync(() => {
     folder.create({ idempotent: true, intermediates: true });
     partial.move(new File(folder, `${book.data.id}.pdf`));

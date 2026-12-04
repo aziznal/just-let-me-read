@@ -5,6 +5,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { JlmrIconPencil } from "@/lib/design-tokens/icons/JlmrIconPencil";
 
 import { libraryColors } from "./library-colors";
+import { jlmrText } from "@/lib/design-tokens/text";
+import { constants_hitArea } from "@/lib/design-tokens/hit-area";
 
 /** A shelf's name and book count. The reader's shelves and "Unsorted" also offer "Edit shelves". */
 export function ShelfTitle({ shelf, onEditShelves }: { shelf: LibraryShelf; onEditShelves: () => void }) {
@@ -16,7 +18,7 @@ export function ShelfTitle({ shelf, onEditShelves }: { shelf: LibraryShelf; onEd
       </Text>
       <Text style={styles.count}>{shelf.books.length}</Text>
       {editable && (
-        <Pressable accessibilityRole="button" hitSlop={10} onPress={onEditShelves} style={styles.edit}>
+        <Pressable accessibilityRole="button" hitSlop={constants_hitArea.TEXT} onPress={onEditShelves} style={styles.edit}>
           <JlmrIconPencil size="small" color="accent" />
           <Text style={styles.editText}>Edit shelves</Text>
         </Pressable>
@@ -37,12 +39,11 @@ const styles = StyleSheet.create({
   name: {
     flexShrink: 1,
     fontFamily: "serif",
-    fontSize: 20,
-    fontWeight: "600",
+    ...jlmrText.heading3,
     color: libraryColors.foreground,
   },
   count: {
-    fontSize: 13,
+    ...jlmrText.small,
     color: libraryColors.muted,
   },
   edit: {
@@ -53,7 +54,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   },
   editText: {
-    fontSize: 13,
+    ...jlmrText.small,
     color: libraryColors.accent,
   },
 });
