@@ -59,7 +59,7 @@ export function LibraryBar(props: LibraryBarProps) {
             value={props.query}
             onChange={(event) => props.onQuery(event.target.value)}
             placeholder="Find a book"
-            className="w-full min-w-0 bg-transparent text-small outline-none placeholder:text-background/60"
+            className="w-full min-w-0 bg-transparent text-small outline-none placeholder:text-toolbar-fg/60"
           />
         </label>
         <div className="ml-auto flex items-center gap-2">
@@ -120,7 +120,7 @@ export function LibraryBar(props: LibraryBarProps) {
           {/* Alone in its group, so the button has two round ends. */}
           <div className={constants_toolbar.GROUP}>
             <Menu.Root>
-              <Menu.Trigger aria-label="More" className={`${constants_toolbar.BUTTON} px-2.5 data-popup-open:bg-background/22`}>
+              <Menu.Trigger aria-label="More" className={`${constants_toolbar.BUTTON} px-2.5 data-popup-open:bg-toolbar-fg/22`}>
                 <JlmrIconMore size="small" />
               </Menu.Trigger>
               <Menu.Portal>

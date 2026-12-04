@@ -13,6 +13,9 @@ const color = {
   borderStrong: { light: "#a3a3a3", dark: "#525252" },
   primary: { light: "#171717", dark: "#f5f5f5" },
   primaryFg: { light: "#ffffff", dark: "#171717" },
+  /** The toolbars: a dark bar in both themes. In dark mode the bar is a lifted charcoal, so the bar stands off the near-black page. */
+  toolbar: { light: "#171717", dark: "#2a2a2a" },
+  toolbarFg: { light: "#ffffff", dark: "#f5f5f5" },
   /** A note floating over the pages, such as "Jumped from p. 12". */
   overlay: { light: "#262626", dark: "#e5e5e5" },
   overlayFg: { light: "#ffffff", dark: "#171717" },

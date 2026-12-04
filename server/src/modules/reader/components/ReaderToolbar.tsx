@@ -192,7 +192,7 @@ function PageField({ currentPage, pageCount, onGoToPage }: Pick<ReaderToolbarPro
         value={text}
         onChange={(event) => setText(event.target.value)}
         placeholder={String(currentPage + 1)}
-        className={`h-5 w-12 text-center ${constants_toolbar.FIELD} placeholder:text-background/70`}
+        className={`h-5 w-12 text-center ${constants_toolbar.FIELD} placeholder:text-toolbar-fg/70`}
       />
       <span className="whitespace-nowrap">/ {pageCount}</span>
     </form>

@@ -18,8 +18,8 @@ const SLIDE_MS = 200;
 
 // The ink bar inverts the app's colors, so the bars stand apart from the pages. The app chrome has no
 // dark mode yet (card 07), so the bar uses the light values.
-const INK = designTokens.color.foreground.light;
-const ON_INK = designTokens.color.background.light;
+const INK = designTokens.color.toolbar.light;
+const ON_INK = designTokens.color.toolbarFg.light;
 // A button's fill on the ink bar, as on the web toolbar.
 const BUTTON_FILL = "rgba(255,255,255,0.14)";
 const BUTTON_FILL_PRESSED = "rgba(255,255,255,0.24)";

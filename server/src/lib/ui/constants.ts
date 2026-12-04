@@ -62,15 +62,15 @@ const GROUP_BUTTON_SHAPE =
  */
 export const constants_toolbar = {
   // The ink bar inverts the app's colors, so the bar stands apart from the pages in light and in dark.
-  BAR: "bg-foreground text-background",
+  BAR: "bg-toolbar text-toolbar-fg",
   // The hover tint for plain controls on the bar, such as a back link.
-  HOVER: "hover:bg-background/12",
+  HOVER: "hover:bg-toolbar-fg/12",
   GROUP: "flex shrink-0 items-center gap-0.5",
-  BUTTON: `${GROUP_BUTTON_SHAPE} bg-background/14 hover:bg-background/22`,
+  BUTTON: `${GROUP_BUTTON_SHAPE} bg-toolbar-fg/14 hover:bg-toolbar-fg/22`,
   // A chosen option, such as the library view, turns into a full pill in the accent color. Base UI
   // marks a pressed toggle with `data-pressed`.
   PRESSED: "data-pressed:rounded-full data-pressed:bg-accent data-pressed:text-accent-fg data-pressed:hover:bg-accent",
-  FIELD: "rounded-full bg-background/14",
+  FIELD: "rounded-full bg-toolbar-fg/14",
   // The main action on the bar, such as "Add books": a pill in the accent color.
   ACCENT: "flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-accent px-4 text-small font-semibold text-accent-fg hover:opacity-90 active:rounded-[12px] transition-[border-radius] duration-200",
 };
