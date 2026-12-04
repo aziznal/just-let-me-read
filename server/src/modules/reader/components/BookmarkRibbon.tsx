@@ -8,14 +8,15 @@ import { JlmrButton } from "#/lib/ui/JlmrButton.tsx";
 import type { HorizontalBand } from "../content-bounds.ts";
 import type { PageRect } from "./PageList.tsx";
 
-// The ribbon's width as a fraction of the page width, held between a minimum and maximum in CSS px.
+// Every ribbon size is a fraction of the page width, so the ribbon grows and shrinks with the page
+// like a part of the page. A size in fixed px would let the margin check pick another margin partway
+// through a zoom, and the ribbon would jump across the page.
+// The ribbon's width.
 const RIBBON_WIDTH_FRACTION = 0.07;
-const RIBBON_MIN_WIDTH_PX = 28;
-const RIBBON_MAX_WIDTH_PX = 64;
-// How far the ribbon starts above the page top, as if tucked into the binding, in CSS px.
-const RIBBON_TUCK_PX = 14;
-// The shortest ribbon, in CSS px, so a spot near the page top still shows a ribbon.
-const RIBBON_MIN_LENGTH_PX = 56;
+// How far the ribbon starts above the page top, as if tucked into the binding.
+const RIBBON_TUCK_FRACTION = 0.015;
+// The shortest ribbon, so a spot near the page top still shows a ribbon.
+const RIBBON_MIN_LENGTH_FRACTION = 0.06;
 // The gap between the ribbon and the card, in CSS px.
 const CARD_GAP_PX = 10;
 // The depth of the V notch cut from the ribbon's tail, as a fraction of the ribbon width.
@@ -52,10 +53,11 @@ export function BookmarkRibbon({ stoppedAt, page, textBand, onHide }: BookmarkRi
   // toolbar. Floating UI would otherwise keep the card inside the whole window.
   const [boundary, setBoundary] = useState<Element | null>(null);
 
-  const width = Math.min(Math.max(page.width * RIBBON_WIDTH_FRACTION, RIBBON_MIN_WIDTH_PX), RIBBON_MAX_WIDTH_PX);
+  const width = page.width * RIBBON_WIDTH_FRACTION;
+  const tuck = page.width * RIBBON_TUCK_FRACTION;
   const left = page.left + ribbonCenter(page.width, width, textBand) - width / 2;
-  const top = page.top - RIBBON_TUCK_PX;
-  const height = Math.max(stoppedAt.location.pageY * page.height + RIBBON_TUCK_PX, RIBBON_MIN_LENGTH_PX);
+  const top = page.top - tuck;
+  const height = Math.max(stoppedAt.location.pageY * page.height + tuck, page.width * RIBBON_MIN_LENGTH_FRACTION);
   const notch = width * NOTCH_FRACTION;
   // The card opens on the ribbon's side nearer the middle of the page.
   const cardSide = left > page.left + page.width / 2 ? "left" : "right";

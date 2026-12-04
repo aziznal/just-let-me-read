@@ -30,6 +30,8 @@ export type PageListHandle = {
   zoomToFit: (left: number, right: number) => void;
   /** Glides to zoom 1, the page column centered in the box. */
   zoomToCenter: () => void;
+  /** Glides the zoom by `factor`, keeping the middle of the box in place. */
+  zoomBy: (factor: number) => void;
   /** Shows `location`, with its zoom. */
   goToLocation: (location: Schema_ReadingLocation) => void;
 };
@@ -490,6 +492,22 @@ export function PageList({
           (currentView.columnWidth * currentView.zoom),
         fractionTo: 0.5,
         contentY: element.scrollTop / currentView.zoom,
+      });
+    },
+    zoomBy: (factor) => {
+      const element = box.current;
+      if (element === null) return;
+      const { view: currentView } = geometry.current;
+      const middleFraction =
+        (element.scrollLeft + currentView.viewportWidth / 2 - readingLocation_pageLeft(currentView)) /
+        (currentView.columnWidth * currentView.zoom);
+      glideTo({
+        target: (glide.current?.target ?? currentView.zoom) * factor,
+        anchorX: currentView.viewportWidth / 2,
+        anchorY: currentView.viewportHeight / 2,
+        fractionFrom: middleFraction,
+        fractionTo: middleFraction,
+        contentY: (element.scrollTop + currentView.viewportHeight / 2) / currentView.zoom,
       });
     },
     goToLocation: showLocation,
