@@ -93,6 +93,8 @@ The phone drops the `adb reverse` ports when wireless debugging disconnects, for
 
 For a release build on the phone, run `pnpm android:release --device <phone id>` instead of step 3, then step 4. A release build needs no Metro, so skip steps 5 and 6. The release build still reaches the server and MinIO through `adb reverse`.
 
+For a release build that talks to the deployed server instead of the Mac, run `pnpm android:release:deployed --device <phone id>`. The phone must be on the tailnet. The script cleans the native build first, because Gradle would otherwise reuse a bundle built against the Mac's address.
+
 A development build installed before Metro moved to `JLMR_METRO_PORT` still looks for Metro on the old port. Run `pnpm android` once, or enter the new URL in the development build's launcher.
 
 ## Scripts
@@ -101,6 +103,7 @@ A development build installed before Metro moved to `JLMR_METRO_PORT` still look
 |----|--------|------|
 | 4 | `pnpm android` | `expo run:android`: build and run the development build, with Metro on `JLMR_METRO_PORT`. |
 | 8 | `pnpm android:release` | `expo run:android --variant release`: build and install a release build. The JavaScript is bundled into the app and dev-mode checks are off, so the app runs closer to real speed. Needs no Metro. Installs over the development build, and `pnpm android` switches back. |
+| 8a | `pnpm android:release:deployed` | The release build against the deployed server at `JLMR_DEPLOYED_API_URL`, with a clean native build. |
 | 14 | `pnpm android:install` | `expo run:android --no-bundler`: build and install the development build without starting Metro. Pass `--device <model>` to pick a device. |
 | 15 | `pnpm android:open` | Open the development build on Metro at `localhost:JLMR_METRO_PORT`, through `adb`. Set `ANDROID_SERIAL` to pick a device. |
 | 5 | `pnpm start` | `expo start --tunnel`: start Metro only, on `JLMR_METRO_PORT`. |
