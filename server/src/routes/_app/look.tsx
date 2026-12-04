@@ -52,7 +52,7 @@ function LibraryLook() {
   const saved = useQuery(clientFn_getLibraryLook());
   // The screen opens on the saved look once it loads. Until then the controls wait.
   if (saved.isPending) return <p className="p-8 text-muted">Loading your library look…</p>;
-  return <LookEditor key="look" saved={saved.data?.look ?? DEFAULT_LOOK} />;
+  return <LookEditor saved={saved.data?.look ?? DEFAULT_LOOK} />;
 }
 
 function LookEditor({ saved }: { saved: Schema_LibraryLook }) {
@@ -178,7 +178,6 @@ function LookEditor({ saved }: { saved: Schema_LibraryLook }) {
               onChange={setPreview}
             />
           </div>
-          {/* `inert` keeps the preview from taking clicks, focus or drags. */}
           <div inert className="max-h-[55dvh] overflow-hidden rounded-lg border border-border p-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-7rem)]">
             {listed.isPending && <p className="text-muted">Loading your books…</p>}
             {listed.data?.books.length === 0 && <p className="text-muted">Add a book to the library to see a preview.</p>}

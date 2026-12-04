@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import type { LibraryBook } from "@jlmr/shared/modules/library/library-book";
 
@@ -7,17 +7,15 @@ import type { LibraryBook } from "@jlmr/shared/modules/library/library-book";
 export function BookLink({
   book,
   className,
-  style,
   children,
 }: {
   book: LibraryBook;
   className?: string;
-  style?: CSSProperties;
   children: ReactNode;
 }) {
   if (!book.uploaded) {
     return (
-      <div className={className} style={style}>
+      <div className={className}>
         {children}
       </div>
     );
@@ -28,7 +26,6 @@ export function BookLink({
       to="/reader/$contentHash"
       params={{ contentHash: book.contentHash }}
       className={className}
-      style={style}
       draggable={false}
     >
       {children}

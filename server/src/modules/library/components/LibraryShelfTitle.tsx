@@ -25,7 +25,7 @@ export function LibraryShelfIcon({ kind }: { kind: LibraryShelfKind }) {
 }
 
 /** A shelf's icon, name and book count. The reader's shelves, and "Unsorted", also link to "Edit shelves". */
-export function LibraryShelfTitle({ shelf, onEditShelves }: { shelf: LibraryShelf; onEditShelves?: () => void }) {
+export function LibraryShelfTitle({ shelf, onEditShelves }: { shelf: LibraryShelf; onEditShelves: () => void }) {
   const editable = shelf.kind === LibraryShelfKinds.Own || shelf.kind === LibraryShelfKinds.Unsorted;
   return (
     <div className="group/title mb-3 flex items-center gap-2">
@@ -36,7 +36,7 @@ export function LibraryShelfTitle({ shelf, onEditShelves }: { shelf: LibraryShel
         <span className="truncate">{shelf.name}</span>
         <span className="shrink-0 font-sans text-small font-normal text-muted">{shelf.books.length}</span>
       </h2>
-      {editable && onEditShelves !== undefined && (
+      {editable && (
         <button
           type="button"
           onClick={onEditShelves}

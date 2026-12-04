@@ -35,10 +35,8 @@ export const constants_bookFlip = {
   EASING: "cubic-bezier(0.2, 0.8, 0.2, 1)",
 };
 
-// The library's dialogs share one frame.
-
 export const constants_bookDrag = {
-  /** The drag data type for a book. Only the library's shelves read it. */
+  /** The drag data type for a book. */
   TYPE: "application/x-jlmr-book",
   /** Classes for a shelf while a book is dragged over it. */
   OVER: "outline-2 outline-offset-4 outline-accent outline-dashed",

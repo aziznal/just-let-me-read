@@ -20,14 +20,13 @@ const ALIGN: Record<CoverTitlePosition, string> = {
  * while the spine is thick enough to keep the font readable.
  */
 function bookSpine_titleFit(title: string, width: number, height: number, scale: number) {
-  const { MAX_LINES, MIN_FONT, MAX_FONT, LINE_HEIGHT, CHAR_WIDTH, TITLE_SHARE } = constants_bookSpine;
   const across = width - 6;
-  const along = height * TITLE_SHARE;
+  const along = height * constants_bookSpine.TITLE_SHARE;
   let lines = 1;
-  let font = Math.max(Math.min(width * 0.42, MAX_FONT * scale), MIN_FONT);
-  while (lines < MAX_LINES && (title.length * font * CHAR_WIDTH) / lines > along) {
-    const wider = Math.min(font, across / ((lines + 1) * LINE_HEIGHT));
-    if (wider < MIN_FONT) break;
+  let font = Math.max(Math.min(width * 0.42, constants_bookSpine.MAX_FONT * scale), constants_bookSpine.MIN_FONT);
+  while (lines < constants_bookSpine.MAX_LINES && (title.length * font * constants_bookSpine.CHAR_WIDTH) / lines > along) {
+    const wider = Math.min(font, across / ((lines + 1) * constants_bookSpine.LINE_HEIGHT));
+    if (wider < constants_bookSpine.MIN_FONT) break;
     lines += 1;
     font = wider;
   }

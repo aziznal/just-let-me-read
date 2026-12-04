@@ -28,7 +28,7 @@ export function libraryShelves_group(args: {
   look: Schema_LibraryLook;
 }): LibraryShelf[] {
   const recent = args.books
-    .filter((book) => book.lastReadAt !== null && (book.shelvedAt === null || Date.parse(book.lastReadAt) > Date.parse(book.shelvedAt)))
+    .filter((book) => book.lastReadAt !== null && (book.shelvedAt === null || book.lastReadAt > book.shelvedAt))
     .sort(libraryBook_byRecent)
     .slice(0, args.look.recentCount);
   const placed = new Set(recent);

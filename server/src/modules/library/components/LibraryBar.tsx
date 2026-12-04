@@ -22,7 +22,6 @@ import { type BookOrder, bookOrder_label, getBookOrders } from "@jlmr/shared/mod
 import { getLibraryViews, type LibraryView, LibraryViews, libraryView_label } from "@jlmr/shared/modules/library/types/library-view";
 
 const BAR_BUTTON = "flex h-control-sm cursor-pointer items-center gap-1.5 rounded-sm px-2.5 text-small hover:bg-foreground/8 disabled:opacity-50";
-const { POPUP, ITEM, LABEL, SEPARATOR } = constants_popup;
 
 const VIEW_ICONS: Record<LibraryView, ReactNode> = {
   [LibraryViews.Shelf]: <JlmrIconShelf size="small" />,
@@ -63,7 +62,7 @@ export function LibraryBar(props: LibraryBarProps) {
         <div className="ml-auto flex items-center gap-1">
           <ToggleGroup
             value={[props.view]}
-            onValueChange={(value) => value[0] !== undefined && props.onView(value[0] as LibraryView)}
+            onValueChange={(value: LibraryView[]) => value[0] !== undefined && props.onView(value[0])}
             className="flex rounded-md bg-foreground/6 p-0.5"
           >
             {getLibraryViews().map((view) => (
@@ -79,34 +78,34 @@ export function LibraryBar(props: LibraryBarProps) {
             ))}
           </ToggleGroup>
           <div className="hidden sm:contents">
-          <Select.Root value={props.order} onValueChange={(value) => value !== null && props.onOrder(value)}>
-            <Select.Trigger className={BAR_BUTTON} aria-label="Order of books">
-              <span className="hidden md:inline">{bookOrder_label(props.order)}</span>
-              <JlmrIconChevronDown size="small" />
-            </Select.Trigger>
-            <Select.Portal>
-              <Select.Positioner className="z-note" sideOffset={4} alignItemWithTrigger={false} align="end">
-                <Select.Popup className={POPUP}>
-                  {getBookOrders().map((order) => (
-                    <Select.Item key={order} value={order} className={ITEM}>
-                      <span className="w-4">
-                        <Select.ItemIndicator>
-                          <JlmrIconCheck size="small" />
-                        </Select.ItemIndicator>
-                      </span>
-                      <Select.ItemText>{bookOrder_label(order)}</Select.ItemText>
-                    </Select.Item>
-                  ))}
-                </Select.Popup>
-              </Select.Positioner>
-            </Select.Portal>
-          </Select.Root>
-          <button type="button" disabled={props.syncing} onClick={props.onSync} className={BAR_BUTTON} title="Sync">
-            <span className={props.syncing ? "animate-spin" : ""}>
-              <JlmrIconSync size="small" />
-            </span>
-            <span className="hidden xl:inline">{props.syncing ? "Syncing…" : "Sync"}</span>
-          </button>
+            <Select.Root value={props.order} onValueChange={(value) => value !== null && props.onOrder(value)}>
+              <Select.Trigger className={BAR_BUTTON} aria-label="Order of books">
+                <span className="hidden md:inline">{bookOrder_label(props.order)}</span>
+                <JlmrIconChevronDown size="small" />
+              </Select.Trigger>
+              <Select.Portal>
+                <Select.Positioner className="z-note" sideOffset={4} alignItemWithTrigger={false} align="end">
+                  <Select.Popup className={constants_popup.POPUP}>
+                    {getBookOrders().map((order) => (
+                      <Select.Item key={order} value={order} className={constants_popup.ITEM}>
+                        <span className="w-4">
+                          <Select.ItemIndicator>
+                            <JlmrIconCheck size="small" />
+                          </Select.ItemIndicator>
+                        </span>
+                        <Select.ItemText>{bookOrder_label(order)}</Select.ItemText>
+                      </Select.Item>
+                    ))}
+                  </Select.Popup>
+                </Select.Positioner>
+              </Select.Portal>
+            </Select.Root>
+            <button type="button" disabled={props.syncing} onClick={props.onSync} className={BAR_BUTTON} title="Sync">
+              <span className={props.syncing ? "animate-spin" : ""}>
+                <JlmrIconSync size="small" />
+              </span>
+              <span className="hidden xl:inline">{props.syncing ? "Syncing…" : "Sync"}</span>
+            </button>
           </div>
           <button
             type="button"
@@ -122,14 +121,14 @@ export function LibraryBar(props: LibraryBarProps) {
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Positioner className="z-note" sideOffset={4} align="end" collisionPadding={8}>
-                <Menu.Popup className={POPUP}>
+                <Menu.Popup className={constants_popup.POPUP}>
                   {/* Below `sm` the order and Sync live here, because the bar has no room for them. */}
                   <div className="sm:hidden">
                     <Menu.Group>
-                      <Menu.GroupLabel className={LABEL}>Order</Menu.GroupLabel>
+                      <Menu.GroupLabel className={constants_popup.LABEL}>Order</Menu.GroupLabel>
                       <Menu.RadioGroup value={props.order} onValueChange={(value: BookOrder) => props.onOrder(value)}>
                         {getBookOrders().map((order) => (
-                          <Menu.RadioItem key={order} value={order} className={ITEM}>
+                          <Menu.RadioItem key={order} value={order} className={constants_popup.ITEM}>
                             <span className="w-4">
                               <Menu.RadioItemIndicator>
                                 <JlmrIconCheck size="small" />
@@ -140,23 +139,23 @@ export function LibraryBar(props: LibraryBarProps) {
                         ))}
                       </Menu.RadioGroup>
                     </Menu.Group>
-                    <Menu.Separator className={SEPARATOR} />
-                    <Menu.Item className={ITEM} disabled={props.syncing} onClick={props.onSync}>
+                    <Menu.Separator className={constants_popup.SEPARATOR} />
+                    <Menu.Item className={constants_popup.ITEM} disabled={props.syncing} onClick={props.onSync}>
                       <JlmrIconSync size="small" />
                       {props.syncing ? "Syncing…" : "Sync"}
                     </Menu.Item>
-                    <Menu.Separator className={SEPARATOR} />
+                    <Menu.Separator className={constants_popup.SEPARATOR} />
                   </div>
-                  <Menu.Item className={ITEM} onClick={props.onEditShelves}>
+                  <Menu.Item className={constants_popup.ITEM} onClick={props.onEditShelves}>
                     <JlmrIconShelf size="small" />
                     Edit shelves
                   </Menu.Item>
-                  <Menu.LinkItem className={ITEM} render={<Link to="/look" />}>
+                  <Menu.LinkItem className={constants_popup.ITEM} render={<Link to="/look" />}>
                     <JlmrIconPalette size="small" />
                     Library look
                   </Menu.LinkItem>
-                  <Menu.Separator className={SEPARATOR} />
-                  <Menu.Item className={ITEM} onClick={props.onSignOut}>
+                  <Menu.Separator className={constants_popup.SEPARATOR} />
+                  <Menu.Item className={constants_popup.ITEM} onClick={props.onSignOut}>
                     <JlmrIconSignOut size="small" />
                     Sign out
                   </Menu.Item>

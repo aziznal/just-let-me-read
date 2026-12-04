@@ -14,7 +14,6 @@ import { constants_popup } from "#/lib/ui/constants.ts";
 import type { LibraryActions } from "../library-actions.ts";
 import type { LibraryBook } from "@jlmr/shared/modules/library/library-book";
 
-const { POPUP, ITEM, LABEL, SEPARATOR } = constants_popup;
 // A radio group holds strings, so "No shelf" is its own value next to the shelf ids.
 const NO_SHELF = "none";
 
@@ -22,20 +21,20 @@ const NO_SHELF = "none";
 function BookMenuItems({ book, actions }: { book: LibraryBook; actions: LibraryActions }) {
   return (
     <>
-      <div className={`truncate ${LABEL}`}>{book.title}</div>
-      <Menu.Item className={ITEM} onClick={() => actions.onEdit(book)}>
+      <div className={`truncate ${constants_popup.LABEL}`}>{book.title}</div>
+      <Menu.Item className={constants_popup.ITEM} onClick={() => actions.onEdit(book)}>
         <JlmrIconPencil size="small" />
         Edit title and color
       </Menu.Item>
       <Menu.SubmenuRoot>
-        <Menu.SubmenuTrigger className={`${ITEM} data-popup-open:bg-foreground/8`}>
+        <Menu.SubmenuTrigger className={`${constants_popup.ITEM} data-popup-open:bg-foreground/8`}>
           <JlmrIconShelf size="small" />
           <span className="flex-1">Move to shelf</span>
           <JlmrIconChevronRight size="small" />
         </Menu.SubmenuTrigger>
         <Menu.Portal>
           <Menu.Positioner className="z-note" alignOffset={-4} collisionPadding={8}>
-            <Menu.Popup className={`${POPUP} max-h-[60dvh] max-w-72 overflow-y-auto`}>
+            <Menu.Popup className={`${constants_popup.POPUP} max-h-[60dvh] max-w-72 overflow-y-auto`}>
               <Menu.RadioGroup
                 value={book.shelfId ?? NO_SHELF}
                 onValueChange={(value: string) => {
@@ -44,7 +43,7 @@ function BookMenuItems({ book, actions }: { book: LibraryBook; actions: LibraryA
                 }}
               >
                 {[{ id: NO_SHELF, name: "No shelf" }, ...actions.shelves].map((shelf) => (
-                  <Menu.RadioItem key={shelf.id} value={shelf.id} className={ITEM}>
+                  <Menu.RadioItem key={shelf.id} value={shelf.id} className={constants_popup.ITEM}>
                     <span className="w-4 shrink-0">
                       <Menu.RadioItemIndicator>
                         <JlmrIconCheck size="small" />
@@ -54,8 +53,8 @@ function BookMenuItems({ book, actions }: { book: LibraryBook; actions: LibraryA
                   </Menu.RadioItem>
                 ))}
               </Menu.RadioGroup>
-              <Menu.Separator className={SEPARATOR} />
-              <Menu.Item className={ITEM} onClick={() => actions.onNewShelfFor(book)}>
+              <Menu.Separator className={constants_popup.SEPARATOR} />
+              <Menu.Item className={constants_popup.ITEM} onClick={() => actions.onNewShelfFor(book)}>
                 <JlmrIconPlus size="small" />
                 New shelf…
               </Menu.Item>
@@ -63,8 +62,8 @@ function BookMenuItems({ book, actions }: { book: LibraryBook; actions: LibraryA
           </Menu.Positioner>
         </Menu.Portal>
       </Menu.SubmenuRoot>
-      <Menu.Separator className={SEPARATOR} />
-      <Menu.Item className={`${ITEM} text-danger`} onClick={() => actions.onDelete(book)}>
+      <Menu.Separator className={constants_popup.SEPARATOR} />
+      <Menu.Item className={`${constants_popup.ITEM} text-danger`} onClick={() => actions.onDelete(book)}>
         <JlmrIconTrash size="small" />
         Delete from all devices
       </Menu.Item>
@@ -84,7 +83,7 @@ export function BookMenu({ book, actions, className = "" }: { book: LibraryBook;
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner className="z-note" sideOffset={4} align="end" collisionPadding={8}>
-          <Menu.Popup className={`${POPUP} min-w-56`}>
+          <Menu.Popup className={`${constants_popup.POPUP} min-w-56`}>
             <BookMenuItems book={book} actions={actions} />
           </Menu.Popup>
         </Menu.Positioner>
@@ -100,7 +99,7 @@ export function BookContextMenu({ book, actions, children }: { book: LibraryBook
       <ContextMenu.Trigger render={children} />
       <ContextMenu.Portal>
         <ContextMenu.Positioner className="z-note" collisionPadding={8}>
-          <ContextMenu.Popup className={`${POPUP} min-w-56`}>
+          <ContextMenu.Popup className={`${constants_popup.POPUP} min-w-56`}>
             <BookMenuItems book={book} actions={actions} />
           </ContextMenu.Popup>
         </ContextMenu.Positioner>

@@ -1,4 +1,5 @@
 import { Dialog } from "@base-ui/react/dialog";
+import { constants_textLength } from "@jlmr/shared/constants/text-length";
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -8,7 +9,7 @@ import { constants_dialog } from "#/lib/ui/constants.ts";
 
 import { clientFn_editBook, clientFn_listBooks } from "../client-fn.ts";
 import { constants_coverHue } from "@jlmr/shared/modules/library/constants";
-import { type LibraryBook, libraryBook_hueSwatch } from "@jlmr/shared/modules/library/library-book";
+import { type LibraryBook, libraryBook_autoHue, libraryBook_hueSwatch } from "@jlmr/shared/modules/library/library-book";
 import { BookCover } from "./BookCover.tsx";
 
 // A radio group holds strings, so "Auto" is its own value next to the hues.
@@ -37,7 +38,7 @@ function EditBookForm({ book, onClose }: { book: LibraryBook; onClose: () => voi
   const queryClient = useQueryClient();
   const [title, setTitle] = useState(book.title);
   // Null means "Auto": the hue taken from the file's title.
-  const [hue, setHue] = useState<number | null>(book.hue === book.seed % 360 ? null : book.hue);
+  const [hue, setHue] = useState<number | null>(book.hue === libraryBook_autoHue(book.seed) ? null : book.hue);
   const save = useMutation({
     ...clientFn_editBook(),
     onSuccess: async () => {
@@ -46,7 +47,7 @@ function EditBookForm({ book, onClose }: { book: LibraryBook; onClose: () => voi
     },
   });
   const cleanTitle = title.trim();
-  const preview = { ...book, title: cleanTitle || book.fileTitle, hue: hue ?? book.seed % 360 };
+  const preview = { ...book, title: cleanTitle || book.fileTitle, hue: hue ?? libraryBook_autoHue(book.seed) };
 
   return (
     <form
@@ -69,7 +70,7 @@ function EditBookForm({ book, onClose }: { book: LibraryBook; onClose: () => voi
             <input
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              maxLength={255}
+              maxLength={constants_textLength.TITLE}
               className="h-control-md rounded-sm border border-border-strong bg-transparent px-3 text-body outline-none focus:ring-2 focus:ring-accent"
             />
             {cleanTitle !== book.fileTitle && (

@@ -41,7 +41,7 @@ export function useShelfDrop(target: Schema_Shelf["id"] | null | undefined, onMo
       },
       onDragLeave(event: DragEvent<HTMLElement>) {
         // Leaving for a child element fires dragleave too. Only leaving the zone counts.
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false);
+        if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setOver(false);
       },
       onDrop(event: DragEvent<HTMLElement>) {
         if (!carriesBook(event)) return;

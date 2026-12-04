@@ -9,7 +9,6 @@ import { type BookProgressState, BookProgressStates } from "./types/book-progres
 import { type CoverPalette, CoverPalettes } from "./types/cover-palette";
 import { SpineWidths } from "./types/spine-width";
 
-/** A book as `library.listBooks` returns it, on the web and on Android. */
 export type ListedBook = {
   contentHash: Schema_Book["contentHash"];
   title: string;
@@ -49,7 +48,7 @@ export function libraryBook_from(book: ListedBook): LibraryBook {
     contentHash: book.contentHash,
     title: book.customTitle ?? book.title,
     fileTitle: book.title,
-    hue: book.coverHue ?? seed % 360,
+    hue: book.coverHue ?? libraryBook_autoHue(seed),
     seed,
     pageCount: book.pageCount,
     furthestPage: book.furthestPage,
@@ -58,6 +57,10 @@ export function libraryBook_from(book: ListedBook): LibraryBook {
     shelvedAt: book.shelvedAt,
     uploaded: book.uploadedAt !== null,
   };
+}
+
+export function libraryBook_autoHue(seed: LibraryBook["seed"]): number {
+  return seed % 360;
 }
 
 function libraryBook_hash(text: string): number {
