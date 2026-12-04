@@ -22,7 +22,8 @@ export function ReaderNote({ text, actions }: ReaderNoteProps) {
 const styles = StyleSheet.create({
   note: {
     position: "absolute",
-    bottom: 32,
+    // Clears the toolbar's bottom bar, 36 dp tall, and a system navigation bar of up to 48 dp.
+    bottom: 96,
     alignSelf: "center",
     flexDirection: "row",
     alignItems: "center",

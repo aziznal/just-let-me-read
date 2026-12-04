@@ -310,6 +310,7 @@ export default function Reader() {
           )}
           <ReaderToolbar
             shown={toolbarShown}
+            bottomInset={insets.bottom}
             title={book.title}
             onBack={() => router.back()}
             currentPage={currentPage}
