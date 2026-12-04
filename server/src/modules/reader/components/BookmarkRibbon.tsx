@@ -15,8 +15,8 @@ import type { PageRect } from "./PageList.tsx";
 const RIBBON_WIDTH_FRACTION = 0.07;
 // How far the ribbon starts above the page top, as if tucked into the binding.
 const RIBBON_TUCK_FRACTION = 0.015;
-// The shortest ribbon, so a spot near the page top still shows a ribbon.
-const RIBBON_MIN_LENGTH_FRACTION = 0.06;
+// The shortest ribbon, about three ribbon widths, so the ribbon reads as cloth and not as a tab.
+const RIBBON_MIN_LENGTH_FRACTION = 0.2;
 // The gap between the ribbon and the card, in CSS px.
 const CARD_GAP_PX = 10;
 // The depth of the V notch cut from the ribbon's tail, as a fraction of the ribbon width.
@@ -56,8 +56,11 @@ export function BookmarkRibbon({ stoppedAt, page, textBand, onHide }: BookmarkRi
   const width = page.width * RIBBON_WIDTH_FRACTION;
   const tuck = page.width * RIBBON_TUCK_FRACTION;
   const left = page.left + ribbonCenter(page.width, width, textBand) - width / 2;
-  const top = page.top - tuck;
-  const height = Math.max(stoppedAt.location.pageY * page.height + tuck, page.width * RIBBON_MIN_LENGTH_FRACTION);
+  // The tail always ends at the saved line. A line near the page top would leave a stub, so there the
+  // ribbon starts higher, hanging over the gap above the page, until the ribbon reaches its shortest length.
+  const tailY = page.top + stoppedAt.location.pageY * page.height;
+  const top = Math.min(page.top - tuck, tailY - page.width * RIBBON_MIN_LENGTH_FRACTION);
+  const height = tailY - top;
   const notch = width * NOTCH_FRACTION;
   // The card opens on the ribbon's side nearer the middle of the page.
   const cardSide = left > page.left + page.width / 2 ? "left" : "right";
