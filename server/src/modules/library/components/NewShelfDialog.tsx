@@ -3,7 +3,7 @@ import { constants_textLength } from "@jlmr/shared/constants/text-length";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { constants_dialog } from "#/lib/ui/constants.ts";
+import { constants_button, constants_dialog, constants_field } from "#/lib/ui/constants.ts";
 
 import { clientFn_createShelf, clientFn_listShelves } from "../client-fn.ts";
 import type { LibraryActions } from "../library-actions.ts";
@@ -64,15 +64,15 @@ function NewShelfForm({ book, onClose, onMove }: { book: LibraryBook; onClose: (
         placeholder="Shelf name"
         aria-label="Shelf name"
         maxLength={constants_textLength.NAME}
-        className="h-control-md rounded-sm border border-border-strong bg-transparent px-3 outline-none focus:ring-2 focus:ring-accent"
+        className={`h-control-md ${constants_field.INPUT}`}
       />
       {create.isError && <p className="text-small text-danger">{create.error.message}</p>}
       <div className="flex justify-end gap-2">
-        <Dialog.Close className="h-control-md cursor-pointer rounded-sm border border-border-strong px-4 hover:bg-foreground/5">Cancel</Dialog.Close>
+        <Dialog.Close className={`${constants_button.SHAPE} ${constants_button.MD} ${constants_button.TONAL}`}>Cancel</Dialog.Close>
         <button
           type="submit"
           disabled={name.trim() === "" || create.isPending}
-          className="h-control-md cursor-pointer rounded-sm bg-accent px-4 font-semibold text-accent-fg hover:opacity-90 disabled:opacity-50"
+          className={`${constants_button.SHAPE} ${constants_button.MD} ${constants_button.ACCENT}`}
         >
           {create.isPending ? "Creating…" : "Create and move"}
         </button>

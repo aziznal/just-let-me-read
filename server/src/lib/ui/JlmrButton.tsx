@@ -1,18 +1,19 @@
 import type { ButtonHTMLAttributes } from "react";
 
+import { constants_button } from "./constants.ts";
+
 const variantClasses = {
-  /** The main action of a screen. */
-  primary: "bg-primary text-primary-fg hover:opacity-90",
-  /** A secondary action, drawn as an outline. */
-  outline: "border border-border-strong text-foreground hover:bg-surface",
-  /** An action that reads as a link, such as a header action. */
-  text: "text-foreground hover:underline",
+  primary: constants_button.PRIMARY,
+  accent: constants_button.ACCENT,
+  danger: constants_button.DANGER,
+  outline: constants_button.TONAL,
+  text: constants_button.TEXT,
 };
 
 const sizeClasses = {
-  sm: "h-control-sm px-3 text-small",
-  md: "h-control-md px-4 text-body",
-  lg: "h-control-lg px-4 text-body",
+  sm: constants_button.SM,
+  md: constants_button.MD,
+  lg: constants_button.LG,
 };
 
 type JlmrButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -30,11 +31,11 @@ export function JlmrButton({
   type = "button",
   ...props
 }: JlmrButtonProps) {
-  const selectedClasses = selected ? "bg-primary text-primary-fg hover:bg-primary" : "";
+  const selectedClasses = selected ? "bg-accent text-accent-fg hover:bg-accent" : "";
   return (
     <button
       type={type}
-      className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-sm whitespace-nowrap transition-colors duration-fast disabled:cursor-default disabled:opacity-50 ${variantClasses[variant]} ${sizeClasses[size]} ${selectedClasses} ${className}`}
+      className={`${constants_button.SHAPE} ${variantClasses[variant]} ${sizeClasses[size]} ${selectedClasses} ${className}`}
       {...props}
     />
   );

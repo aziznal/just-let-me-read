@@ -13,7 +13,7 @@ export function JlmrTextField({ label, className = "", ...props }: JlmrTextField
       </label>
       <input
         id={id}
-        className="h-control-lg rounded-md border border-border bg-background px-3 text-body text-foreground outline-none focus:border-foreground"
+        className="h-control-lg rounded-[12px] border border-border-strong bg-background px-4 text-body text-foreground outline-none focus:border-2 focus:border-accent focus:px-[15px]"
         {...props}
       />
     </div>

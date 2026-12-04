@@ -4,7 +4,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { type ReactNode, useState } from "react";
 
 import { JlmrIconClose } from "#/lib/design-tokens/icons/JlmrIconClose.tsx";
-import { constants_dialog } from "#/lib/ui/constants.ts";
+import { constants_dialog, constants_field } from "#/lib/ui/constants.ts";
 import { JlmrSegments } from "#/lib/ui/JlmrSegments.tsx";
 import { JlmrSwitch } from "#/lib/ui/JlmrSwitch.tsx";
 import type { ReaderSettings } from "#/modules/reader/reader-settings.ts";
@@ -42,7 +42,7 @@ export function ReaderSettingsDialog({ open, settings, onChange, scrollStep, onS
             <Dialog.Title className="text-heading3">Settings</Dialog.Title>
             <Dialog.Close
               aria-label="Close settings"
-              className="flex size-control-sm cursor-pointer items-center justify-center rounded-sm hover:bg-foreground/8"
+              className="flex size-control-sm cursor-pointer items-center justify-center rounded-full hover:bg-foreground/8"
             >
               <JlmrIconClose />
             </Dialog.Close>
@@ -136,7 +136,7 @@ function ScrollStepField({ scrollStep, onChange }: { scrollStep: number | null; 
         type="number"
         min={1}
         aria-label="Scroll step in px"
-        className="h-control-sm w-20 rounded-sm border border-border-strong bg-background text-center"
+        className={`h-control-sm w-20 text-center ${constants_field.INPUT}`}
         value={text}
         onChange={(event) => change(event.target.value)}
         placeholder="Auto"

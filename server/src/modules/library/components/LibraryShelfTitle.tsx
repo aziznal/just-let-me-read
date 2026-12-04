@@ -40,7 +40,7 @@ export function LibraryShelfTitle({ shelf, onEditShelves }: { shelf: LibraryShel
         <button
           type="button"
           onClick={onEditShelves}
-          className="flex shrink-0 cursor-pointer items-center gap-1 rounded-sm px-2 py-1 text-small text-muted opacity-0 group-hover/title:opacity-100 hover:bg-foreground/8 hover:text-foreground focus-visible:opacity-100 pointer-coarse:opacity-100"
+          className="flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-small text-muted opacity-0 group-hover/title:opacity-100 hover:bg-foreground/8 hover:text-foreground focus-visible:opacity-100 pointer-coarse:opacity-100"
         >
           <JlmrIconPencil size="small" />
           Edit shelves

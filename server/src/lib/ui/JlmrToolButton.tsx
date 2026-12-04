@@ -9,21 +9,18 @@ type JlmrToolButtonProps = {
   label: string;
   /** Draws the label beside the icon. */
   showLabel?: boolean;
-  /** Draws the button as on, such as a chosen mode. */
-  pressed?: boolean;
   onClick: () => void;
 };
 
 /** A button in the toolbar style (`constants_toolbar`). Sits inside a group with `constants_toolbar.GROUP`. */
-export function JlmrToolButton({ icon, label, showLabel = false, pressed, onClick }: JlmrToolButtonProps) {
+export function JlmrToolButton({ icon, label, showLabel = false, onClick }: JlmrToolButtonProps) {
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-pressed={pressed}
       aria-label={showLabel ? undefined : label}
       title={showLabel ? undefined : label}
-      className={`${constants_toolbar.BUTTON} ${pressed === true ? constants_toolbar.PRESSED : ""}`}
+      className={constants_toolbar.BUTTON}
     >
       {icon}
       {showLabel && <span>{label}</span>}

@@ -9,7 +9,7 @@ export function ReaderNote({ text, actions }: ReaderNoteProps) {
     <div
       role="status"
       // Centering with `inset-x-4 mx-auto w-fit` lets the note grow to the screen width minus a margin (CONVENTIONS.md S6).
-      className="absolute inset-x-4 bottom-8 z-note mx-auto flex w-fit max-w-md flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-md bg-overlay px-4 py-2.5 text-center text-overlay-fg shadow-lg"
+      className="absolute inset-x-4 bottom-12 z-note mx-auto flex w-fit max-w-md flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-md bg-overlay px-4 py-2.5 text-center text-overlay-fg shadow-lg"
     >
       <span className="min-w-0 break-words">{text}</span>
       {actions.map((action) => (

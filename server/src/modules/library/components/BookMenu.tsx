@@ -77,7 +77,7 @@ export function BookMenu({ book, actions, className = "" }: { book: LibraryBook;
     <Menu.Root>
       <Menu.Trigger
         aria-label={`More actions for ${book.title}`}
-        className={`flex size-control-sm shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted hover:bg-foreground/8 hover:text-foreground data-popup-open:bg-foreground/8 ${className}`}
+        className={`flex size-control-sm shrink-0 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-foreground/8 hover:text-foreground data-popup-open:bg-foreground/8 ${className}`}
       >
         <JlmrIconMore />
       </Menu.Trigger>

@@ -5,7 +5,7 @@ import { RadioGroup } from "@base-ui/react/radio-group";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { constants_dialog } from "#/lib/ui/constants.ts";
+import { constants_button, constants_dialog, constants_field } from "#/lib/ui/constants.ts";
 
 import { clientFn_editBook, clientFn_listBooks } from "../client-fn.ts";
 import { constants_coverHue } from "@jlmr/shared/modules/library/constants";
@@ -71,7 +71,7 @@ function EditBookForm({ book, onClose }: { book: LibraryBook; onClose: () => voi
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               maxLength={constants_textLength.TITLE}
-              className="h-control-md rounded-sm border border-border-strong bg-transparent px-3 text-body outline-none focus:ring-2 focus:ring-accent"
+              className={`h-control-md text-body ${constants_field.INPUT}`}
             />
             {cleanTitle !== book.fileTitle && (
               <button type="button" onClick={() => setTitle(book.fileTitle)} className="w-fit text-left text-accent hover:underline">
@@ -110,13 +110,13 @@ function EditBookForm({ book, onClose }: { book: LibraryBook; onClose: () => voi
       </div>
       {save.isError && <p className="text-small text-danger">{save.error.message}</p>}
       <div className="flex justify-end gap-2">
-        <Dialog.Close className="h-control-md cursor-pointer rounded-sm border border-border-strong px-4 hover:bg-foreground/5">
+        <Dialog.Close className={`${constants_button.SHAPE} ${constants_button.MD} ${constants_button.TONAL}`}>
           Cancel
         </Dialog.Close>
         <button
           type="submit"
           disabled={save.isPending}
-          className="h-control-md cursor-pointer rounded-sm bg-accent px-4 font-semibold text-accent-fg hover:opacity-90 disabled:opacity-50"
+          className={`${constants_button.SHAPE} ${constants_button.MD} ${constants_button.ACCENT}`}
         >
           {save.isPending ? "Saving…" : "Save"}
         </button>

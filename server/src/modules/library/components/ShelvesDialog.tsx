@@ -10,7 +10,7 @@ import { JlmrIconChevronUp } from "#/lib/design-tokens/icons/JlmrIconChevronUp.t
 import { JlmrIconClose } from "#/lib/design-tokens/icons/JlmrIconClose.tsx";
 import { JlmrIconPlus } from "#/lib/design-tokens/icons/JlmrIconPlus.tsx";
 import { JlmrIconTrash } from "#/lib/design-tokens/icons/JlmrIconTrash.tsx";
-import { constants_dialog } from "#/lib/ui/constants.ts";
+import { constants_button, constants_dialog, constants_field } from "#/lib/ui/constants.ts";
 
 import {
   clientFn_createShelf,
@@ -22,9 +22,9 @@ import {
 } from "../client-fn.ts";
 
 const ICON_BUTTON =
-  "flex size-control-sm shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted hover:bg-foreground/8 hover:text-foreground disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent";
+  "flex size-control-sm shrink-0 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-foreground/8 hover:text-foreground disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent";
 const INPUT =
-  "h-control-sm min-w-0 flex-1 rounded-sm border border-border bg-transparent px-2.5 text-small outline-none focus:border-accent focus:ring-1 focus:ring-accent";
+  `h-control-sm min-w-0 flex-1 text-small ${constants_field.INPUT}`;
 
 /**
  * Creates, renames, reorders and deletes the reader's shelves. Each change saves at once. Deleting a
@@ -150,7 +150,7 @@ export function ShelvesDialog({
             <button
               type="submit"
               disabled={newName.trim() === "" || create.isPending}
-              className="flex h-control-sm shrink-0 cursor-pointer items-center gap-1.5 rounded-sm bg-accent px-3 text-small font-semibold text-accent-fg hover:opacity-90 disabled:cursor-default disabled:opacity-50"
+              className={`${constants_button.SHAPE} ${constants_button.SM} ${constants_button.ACCENT}`}
             >
               <JlmrIconPlus size="small" />
               Add
@@ -174,14 +174,14 @@ export function ShelvesDialog({
                     : "The shelf is empty. No book moves."}
                 </AlertDialog.Description>
                 <div className="flex justify-end gap-2">
-                  <AlertDialog.Close className="h-control-md cursor-pointer rounded-sm border border-border-strong px-4 hover:bg-foreground/5">
+                  <AlertDialog.Close className={`${constants_button.SHAPE} ${constants_button.MD} ${constants_button.TONAL}`}>
                     Cancel
                   </AlertDialog.Close>
                   <button
                     type="button"
                     disabled={remove.isPending}
                     onClick={() => deleting !== null && remove.mutate({ id: deleting.id })}
-                    className="h-control-md cursor-pointer rounded-sm bg-danger px-4 text-danger-fg hover:opacity-90 disabled:opacity-50"
+                    className={`${constants_button.SHAPE} ${constants_button.MD} ${constants_button.DANGER}`}
                   >
                     {remove.isPending ? "Deleting…" : "Delete shelf"}
                   </button>

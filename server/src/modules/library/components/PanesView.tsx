@@ -27,6 +27,7 @@ import type { LibraryActions } from "../library-actions.ts";
 import { BookContextMenu, BookMenu } from "./BookMenu.tsx";
 import { BookProgressBar, BookStatus } from "./BookStatus.tsx";
 import { LibraryShelfIcon } from "./LibraryShelfTitle.tsx";
+import { constants_button } from "#/lib/ui/constants.ts";
 
 const ALL = "all";
 
@@ -159,7 +160,7 @@ function BookDetail({ book, actions }: { book: LibraryBook; actions: LibraryActi
       <div className="flex w-full gap-2">
         <BookLink
           book={book}
-          className="flex h-control-md flex-1 items-center justify-center gap-2 rounded-md bg-accent font-semibold text-accent-fg"
+          className={`flex-1 ${constants_button.SHAPE} ${constants_button.MD} ${constants_button.ACCENT}`}
         >
           <JlmrIconBookOpen size="small" />
           {!book.uploaded ? "Not uploaded yet" : state === BookProgressStates.Unread ? "Start reading" : state === BookProgressStates.Finished ? "Read again" : "Continue"}

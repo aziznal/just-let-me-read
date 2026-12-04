@@ -136,7 +136,7 @@ function ScreenTools({ theme, onThemeChange }: ReaderToolbarProps) {
 /** The bottom bar: the book on the left, then the spot, other devices and settings on the right. */
 function StatusBar({ title, currentPage, pageCount, onGoToPage, saveSpotStatus, onSaveSpot, onShowDevices, onShowSettings, className }: ReaderToolbarProps & { className: string }) {
   const item = `flex h-full shrink-0 cursor-pointer items-center gap-1 px-2 whitespace-nowrap ${constants_toolbar.HOVER}`;
-  const arrow = `flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm ${constants_toolbar.HOVER}`;
+  const arrow = `flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full ${constants_toolbar.HOVER}`;
   const percent = Math.round(((currentPage + 1) / Math.max(pageCount, 1)) * 100);
   return (
     <div className={`flex h-8 items-stretch text-[0.75rem] ${className}`}>

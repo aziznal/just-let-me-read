@@ -29,6 +29,7 @@ import { libraryShelves_group, libraryShelves_preview } from "@jlmr/shared/modul
 import { BookOrders } from "@jlmr/shared/modules/library/types/book-order";
 import { type LibraryView, LibraryViews, libraryView_label } from "@jlmr/shared/modules/library/types/library-view";
 import { constants_libraryLook } from "@jlmr/shared/modules/library/constants";
+import { constants_button } from "#/lib/ui/constants.ts";
 
 export const Route = createFileRoute("/_app/look")({
   head: () => ({ meta: [{ title: "Library look · Just Let Me Read" }] }),
@@ -81,7 +82,7 @@ function LookEditor({ saved }: { saved: Schema_LibraryLook }) {
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-toolbar border-b border-border bg-background/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:px-6">
-          <Link to="/" className="flex h-control-sm items-center gap-1 rounded-sm pr-2 text-small hover:bg-foreground/8" aria-label="Back to the library">
+          <Link to="/" className="flex h-control-sm items-center gap-1 rounded-full pr-3 pl-1 text-small hover:bg-foreground/8" aria-label="Back to the library">
             <JlmrIconChevronLeft size="small" />
             <span className="hidden sm:inline">Library</span>
           </Link>
@@ -90,7 +91,7 @@ function LookEditor({ saved }: { saved: Schema_LibraryLook }) {
             <button
               type="button"
               onClick={() => setLook(constants_libraryLook.DEFAULT)}
-              className="flex h-control-sm cursor-pointer items-center gap-1.5 rounded-sm px-2.5 text-small hover:bg-foreground/8"
+              className={`${constants_button.SHAPE} ${constants_button.SM} ${constants_button.TEXT}`}
             >
               <JlmrIconReset size="small" />
               <span className="hidden sm:inline">Defaults</span>
@@ -99,7 +100,7 @@ function LookEditor({ saved }: { saved: Schema_LibraryLook }) {
               type="button"
               disabled={!changed || save.isPending}
               onClick={() => save.mutate(look)}
-              className="flex h-control-sm cursor-pointer items-center rounded-sm bg-accent px-3 text-small font-semibold text-accent-fg hover:opacity-90 disabled:cursor-default disabled:opacity-50"
+              className={`${constants_button.SHAPE} ${constants_button.SM} ${constants_button.ACCENT}`}
             >
               {save.isPending ? "Saving…" : changed ? "Save" : "Saved"}
             </button>
