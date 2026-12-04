@@ -2,7 +2,7 @@ import { jlmrDate_isoInstantNow } from "@jlmr/shared/date-and-time/iso-instant";
 import type { Schema_User } from "@jlmr/shared/modules/auth/schemas/user";
 import { type Schema_Book, schema_book } from "@jlmr/shared/modules/library/schemas/book";
 import type { Schema_ReadingLocation } from "@jlmr/shared/modules/reader/schemas/reading-location";
-import { readerTheme_isDark } from "@jlmr/shared/modules/reader/types/reader-theme";
+import { ReaderThemes, readerTheme_isDark } from "@jlmr/shared/modules/reader/types/reader-theme";
 import { openingSpot_local, openingSpot_pick, type StoppedAt } from "@jlmr/shared/modules/tracking/opening-spot";
 import { okOrThrow } from "@jlmr/shared/result";
 import { useQuery } from "@tanstack/react-query";
@@ -15,6 +15,9 @@ import { loadPdfjs } from "#/integrations/pdfjs/pdfjs.ts";
 import { service_browserDevice_get } from "#/modules/device/services/get-browser-device.ts";
 import { clientFn_listBooks } from "#/modules/library/client-fn.ts";
 import { BookmarkRibbon } from "#/modules/reader/components/BookmarkRibbon.tsx";
+import type { ToolbarLabActions, ToolbarLabVariant } from "#/modules/reader/components/lab/toolbar-lab.ts";
+import { toolbarLab_find } from "#/modules/reader/components/lab/toolbar-lab-variants.tsx";
+import { ToolbarLabSwitcher } from "#/modules/reader/components/lab/ToolbarLabSwitcher.tsx";
 import { BookSpotsPanel } from "#/modules/reader/components/BookSpotsPanel.tsx";
 import { PageList, type PageListHandle } from "#/modules/reader/components/PageList.tsx";
 import { ReaderFrame } from "#/modules/reader/components/ReaderFrame.tsx";
@@ -38,6 +41,9 @@ import { service_localTracking_save } from "#/modules/tracking/services/save-loc
 import { service_bookSpots_list } from "#/modules/tracking/services/list-book-spots.ts";
 
 export const Route = createFileRoute("/_app/reader/$contentHash")({
+  // `toolbar` picks a toolbar lab variant (card 07). The lab page at /lab/toolbar links here.
+  validateSearch: (search: Record<string, unknown>): { toolbar?: string } =>
+    typeof search.toolbar === "string" && toolbarLab_find(search.toolbar) !== null ? { toolbar: search.toolbar } : {},
   component: Reader,
 });
 
@@ -57,6 +63,7 @@ type OpenBook =
 function Reader() {
   const { userId } = Route.useRouteContext();
   const { contentHash: contentHashParam } = Route.useParams();
+  const { toolbar } = Route.useSearch();
   const contentHash = schema_book.shape.contentHash.safeParse(contentHashParam).data ?? null;
   const books = useQuery(clientFn_listBooks());
   const listed = books.data?.books.find((candidate) => candidate.contentHash === contentHash);
@@ -71,12 +78,21 @@ function Reader() {
     <OpenedReader
       key={contentHash}
       userId={userId}
+      labVariant={toolbarLab_find(toolbar)}
       book={{ contentHash: listed.contentHash, title: listed.title, pageCount: listed.pageCount }}
     />
   );
 }
 
-function OpenedReader({ userId, book: listedBook }: { userId: Schema_User["id"]; book: Schema_Book }) {
+function OpenedReader({
+  userId,
+  book: listedBook,
+  labVariant,
+}: {
+  userId: Schema_User["id"];
+  book: Schema_Book;
+  labVariant: ToolbarLabVariant | null;
+}) {
   // The first copy stays, so a library refetch never reopens the PDF.
   const [book] = useState(listedBook);
   const [open, setOpen] = useState<OpenBook>({ status: "loading" });
@@ -90,6 +106,10 @@ function OpenedReader({ userId, book: listedBook }: { userId: Schema_User["id"];
   // Set right after the reader hides the ribbon, for the note that offers to show the ribbon again.
   const [bookmarkJustHidden, setBookmarkJustHidden] = useState(false);
   const [stoppedAt, setStoppedAt] = useState<StoppedAt | null>(null);
+  // A lab note names the toolbar variant on open, or an action the reader does not have yet.
+  const [labNote, setLabNote] = useState<string | null>(
+    labVariant === null ? null : `${labVariant.name} · ${labVariant.from}. Click the middle of the page for the toolbar.`,
+  );
   // The text band of the bookmark's page, so the ribbon can hang in an empty margin.
   const [bookmarkBand, setBookmarkBand] = useState<{ pageIndex: number; band: HorizontalBand } | null>(null);
   // The last spot the jump guard committed. "Save spot" moves the bookmark there.
@@ -145,13 +165,13 @@ function OpenedReader({ userId, book: listedBook }: { userId: Schema_User["id"];
 
   useEffect(() => {
     if (continuedFrom === null) return;
-    const timer = setTimeout(() => setContinuedFrom(null), constants_readerNote.CONTINUED_MS);
+    const timer = setTimeout(() => setContinuedFrom(null), constants_readerNote.VISIBLE_MS);
     return () => clearTimeout(timer);
   }, [continuedFrom]);
 
   useEffect(() => {
     if (!bookmarkJustHidden) return;
-    const timer = setTimeout(() => setBookmarkJustHidden(false), constants_readerNote.CONTINUED_MS);
+    const timer = setTimeout(() => setBookmarkJustHidden(false), constants_readerNote.VISIBLE_MS);
     return () => clearTimeout(timer);
   }, [bookmarkJustHidden]);
 
@@ -181,6 +201,12 @@ function OpenedReader({ userId, book: listedBook }: { userId: Schema_User["id"];
     bookReaderSettings_save(book.contentHash, changed);
   }
 
+  useEffect(() => {
+    if (labNote === null) return;
+    const timer = setTimeout(() => setLabNote(null), constants_readerNote.VISIBLE_MS);
+    return () => clearTimeout(timer);
+  }, [labNote]);
+
   if (ready === null) {
     return <ReaderMessage text={open.status === "error" ? open.message : "Opening book…"} />;
   }
@@ -193,30 +219,61 @@ function OpenedReader({ userId, book: listedBook }: { userId: Schema_User["id"];
     setContinuedFrom(null);
   }
 
+  function fitMargins(pdf: PDFDocumentProxy) {
+    contentBounds_findMarginBand(pdf, currentPage)
+      .then((band) => pageList.current?.zoomToFit(band.left, band.right))
+      .catch((error: unknown) => console.warn("Fit margins failed", error));
+  }
+
+  const labActions: ToolbarLabActions = {
+    title: book.title,
+    currentPage,
+    pageCount: ready.pageSizes.length,
+    goToPage: (pageIndex) => pageList.current?.goToPage(pageIndex),
+    zoom,
+    zoomBy: (factor) => pageList.current?.zoomBy(factor),
+    fitWidth: () => pageList.current?.zoomToFit(0, 1),
+    fitMargins: () => fitMargins(ready.pdf),
+    center: () => pageList.current?.zoomToCenter(),
+    scrollStep: bookSettings.scrollStepPx,
+    setScrollStep: (scrollStepPx) => changeBookSettings({ scrollStepPx }),
+    saveSpotStatus: saveSpot.status,
+    saveSpot: saveSpot.saveSpot,
+    showDevices: () => setShowDevices((shown) => !shown),
+    showSettings: () => setShowSettings(true),
+    theme: settings.theme,
+    setTheme: (theme) => changeSettings({ theme }),
+    dark: darkMode,
+    toggleDark: () => changeSettings({ theme: darkMode ? ReaderThemes.Light : ReaderThemes.Dark }),
+    notBuilt: (action) => setLabNote(`${action} is not built yet.`),
+  };
+
   return (
     <ReaderFrame
       revealOnHover={settings.toolbarHoverReveal}
-      toolbar={
-        <ReaderToolbar
-          title={book.title}
-          currentPage={currentPage}
-          pageCount={ready.pageSizes.length}
-          onGoToPage={(pageIndex) => pageList.current?.goToPage(pageIndex)}
-          zoom={zoom}
-          onFitWidth={() => pageList.current?.zoomToFit(0, 1)}
-          onCenter={() => pageList.current?.zoomToCenter()}
-          onFitMargins={() => {
-            contentBounds_findMarginBand(ready.pdf, currentPage)
-              .then((band) => pageList.current?.zoomToFit(band.left, band.right))
-              .catch((error: unknown) => console.warn("Fit margins failed", error));
-          }}
-          scrollStep={bookSettings.scrollStepPx}
-          onScrollStepChange={(scrollStepPx) => changeBookSettings({ scrollStepPx })}
-          onShowDevices={() => setShowDevices((shown) => !shown)}
-          onShowSettings={() => setShowSettings(true)}
-          saveSpotStatus={saveSpot.status}
-          onSaveSpot={saveSpot.saveSpot}
-        />
+      toolbar={(visible) =>
+        labVariant !== null ? (
+          labVariant.render({ actions: labActions, visible })
+        ) : (
+          <ReaderToolbar
+            visible={visible}
+            title={book.title}
+            currentPage={currentPage}
+            pageCount={ready.pageSizes.length}
+            onGoToPage={(pageIndex) => pageList.current?.goToPage(pageIndex)}
+            zoom={zoom}
+            onZoomBy={(factor) => pageList.current?.zoomBy(factor)}
+            onFitWidth={() => pageList.current?.zoomToFit(0, 1)}
+            onFitMargins={() => fitMargins(ready.pdf)}
+            onCenter={() => pageList.current?.zoomToCenter()}
+            theme={settings.theme}
+            onThemeChange={(theme) => changeSettings({ theme })}
+            onShowDevices={() => setShowDevices((shown) => !shown)}
+            onShowSettings={() => setShowSettings(true)}
+            saveSpotStatus={saveSpot.status}
+            onSaveSpot={saveSpot.saveSpot}
+          />
+        )
       }
     >
       <title>{`${book.title} · Just Let Me Read`}</title>
@@ -252,12 +309,15 @@ function OpenedReader({ userId, book: listedBook }: { userId: Schema_User["id"];
               }
         }
       />
-      {jumpGuard.backTo !== null ? (
+      {labVariant !== null && <ToolbarLabSwitcher contentHash={book.contentHash} variantId={labVariant.id} />}
+      {labNote !== null ? (
+        <ReaderNote text={labNote} actions={[]} />
+      ) : jumpGuard.backTo !== null ? (
         <ReaderNote
           text={`Jumped from p. ${jumpGuard.backTo.page + 1}`}
           actions={[
             { label: "Back", onPress: () => backToSpot(jumpGuard.backTo) },
-            { label: "Save this spot", onPress: jumpGuard.save },
+            { label: "Save this spot", onPress: saveSpot.saveSpot },
           ]}
         />
       ) : bookmarkJustHidden ? (
@@ -295,6 +355,8 @@ function OpenedReader({ userId, book: listedBook }: { userId: Schema_User["id"];
         open={showSettings}
         settings={settings}
         onChange={changeSettings}
+        scrollStep={bookSettings.scrollStepPx}
+        onScrollStepChange={(scrollStepPx) => changeBookSettings({ scrollStepPx })}
         onClose={() => setShowSettings(false)}
       />
       {showDevices && (

@@ -173,7 +173,7 @@ function LookEditor({ saved }: { saved: Schema_LibraryLook }) {
               onChange={setPreview}
             />
           </div>
-          <div inert className="max-h-[55dvh] overflow-hidden rounded-lg border border-border p-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-7rem)]">
+          <div inert className="max-h-[55dvh] overflow-hidden rounded-md border border-border p-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-7rem)]">
             {listed.isPending && <p className="text-muted">Loading your books…</p>}
             {listed.data?.books.length === 0 && <p className="text-muted">Add a book to the library to see a preview.</p>}
             <LibraryLookContext.Provider value={look}>
@@ -189,7 +189,7 @@ function LookEditor({ saved }: { saved: Schema_LibraryLook }) {
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="flex flex-col gap-4 rounded-lg border border-border p-4">
+    <fieldset className="flex flex-col gap-4 rounded-md border border-border p-4">
       <legend className="px-1 font-serif text-heading4">{title}</legend>
       {children}
     </fieldset>

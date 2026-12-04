@@ -13,6 +13,9 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppLookRouteImport } from './routes/_app/look'
+import { Route as AppLabIndexRouteImport } from './routes/_app/lab.index'
+import { Route as AppLabToolbarRouteImport } from './routes/_app/lab.toolbar'
+import { Route as AppLabWheelRouteImport } from './routes/_app/lab.wheel'
 import { Route as AppReaderContentHashRouteImport } from './routes/_app/reader.$contentHash'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiRpcSplatRouteImport } from './routes/api/rpc/$'
@@ -36,6 +39,21 @@ const AppLookRoute = AppLookRouteImport.update({
   path: '/look',
   getParentRoute: () => AppRoute,
 } as any)
+const AppLabIndexRoute = AppLabIndexRouteImport.update({
+  id: '/lab/',
+  path: '/lab/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLabToolbarRoute = AppLabToolbarRouteImport.update({
+  id: '/lab/toolbar',
+  path: '/lab/toolbar',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLabWheelRoute = AppLabWheelRouteImport.update({
+  id: '/lab/wheel',
+  path: '/lab/wheel',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppReaderContentHashRoute = AppReaderContentHashRouteImport.update({
   id: '/reader/$contentHash',
   path: '/reader/$contentHash',
@@ -56,17 +74,23 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/sign-in': typeof SignInRoute
   '/look': typeof AppLookRoute
+  '/lab/toolbar': typeof AppLabToolbarRoute
+  '/lab/wheel': typeof AppLabWheelRoute
   '/reader/$contentHash': typeof AppReaderContentHashRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/rpc/$': typeof ApiRpcSplatRoute
+  '/lab/': typeof AppLabIndexRoute
 }
 export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/look': typeof AppLookRoute
   '/': typeof AppIndexRoute
+  '/lab/toolbar': typeof AppLabToolbarRoute
+  '/lab/wheel': typeof AppLabWheelRoute
   '/reader/$contentHash': typeof AppReaderContentHashRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/rpc/$': typeof ApiRpcSplatRoute
+  '/lab': typeof AppLabIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -74,9 +98,12 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/_app/look': typeof AppLookRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/lab/toolbar': typeof AppLabToolbarRoute
+  '/_app/lab/wheel': typeof AppLabWheelRoute
   '/_app/reader/$contentHash': typeof AppReaderContentHashRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/rpc/$': typeof ApiRpcSplatRoute
+  '/_app/lab/': typeof AppLabIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -84,26 +111,35 @@ export interface FileRouteTypes {
     | '/'
     | '/sign-in'
     | '/look'
+    | '/lab/toolbar'
+    | '/lab/wheel'
     | '/reader/$contentHash'
     | '/api/auth/$'
     | '/api/rpc/$'
+    | '/lab/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/sign-in'
     | '/look'
     | '/'
+    | '/lab/toolbar'
+    | '/lab/wheel'
     | '/reader/$contentHash'
     | '/api/auth/$'
     | '/api/rpc/$'
+    | '/lab'
   id:
     | '__root__'
     | '/_app'
     | '/sign-in'
     | '/_app/look'
     | '/_app/'
+    | '/_app/lab/toolbar'
+    | '/_app/lab/wheel'
     | '/_app/reader/$contentHash'
     | '/api/auth/$'
     | '/api/rpc/$'
+    | '/_app/lab/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -143,6 +179,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLookRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/lab/': {
+      id: '/_app/lab/'
+      path: '/lab'
+      fullPath: '/lab/'
+      preLoaderRoute: typeof AppLabIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/lab/toolbar': {
+      id: '/_app/lab/toolbar'
+      path: '/lab/toolbar'
+      fullPath: '/lab/toolbar'
+      preLoaderRoute: typeof AppLabToolbarRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/lab/wheel': {
+      id: '/_app/lab/wheel'
+      path: '/lab/wheel'
+      fullPath: '/lab/wheel'
+      preLoaderRoute: typeof AppLabWheelRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/reader/$contentHash': {
       id: '/_app/reader/$contentHash'
       path: '/reader/$contentHash'
@@ -170,13 +227,19 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppLookRoute: typeof AppLookRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppLabToolbarRoute: typeof AppLabToolbarRoute
+  AppLabWheelRoute: typeof AppLabWheelRoute
   AppReaderContentHashRoute: typeof AppReaderContentHashRoute
+  AppLabIndexRoute: typeof AppLabIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppLookRoute: AppLookRoute,
   AppIndexRoute: AppIndexRoute,
+  AppLabToolbarRoute: AppLabToolbarRoute,
+  AppLabWheelRoute: AppLabWheelRoute,
   AppReaderContentHashRoute: AppReaderContentHashRoute,
+  AppLabIndexRoute: AppLabIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

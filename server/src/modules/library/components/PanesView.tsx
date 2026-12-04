@@ -40,7 +40,7 @@ export function PanesView({ shelves, query, actions }: { shelves: LibraryShelf[]
   const total = shelves.reduce((sum, each) => sum + each.books.length, 0);
 
   return (
-    <div className="grid min-h-[calc(100vh-10rem)] grid-cols-1 overflow-hidden rounded-lg border border-border md:grid-cols-[220px_minmax(0,380px)_1fr]">
+    <div className="grid min-h-[calc(100vh-10rem)] grid-cols-1 overflow-hidden rounded-md border border-border md:grid-cols-[220px_minmax(0,380px)_1fr]">
       <nav className="hidden flex-col gap-1 border-r border-border bg-surface p-3 md:flex">
         <PlaceButton target={undefined} onMove={actions.onMove} active={shelf === undefined} icon={<JlmrIconLibrary size="small" />} label="All books" count={total} onClick={() => setShelfKey(ALL)} />
         {shelves.map((each) => (

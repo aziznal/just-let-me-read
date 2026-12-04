@@ -1,3 +1,5 @@
+import { type ReaderTheme, ReaderThemes } from "@jlmr/shared/modules/reader/types/reader-theme";
+
 export const constants_readerZoom = {
   // Zoom 1 fits a page to the page column. Below 1, pages shrink and sit centered.
   MIN: 0.25,
@@ -5,6 +7,8 @@ export const constants_readerZoom = {
   // Zoom change per ctrl+wheel delta unit, as an exponent: zoom × e^(−deltaY × WHEEL_STEP). One
   // mouse wheel notch (about 100 units) zooms by about 22%. A trackpad pinch sends small deltas.
   WHEEL_STEP: 0.002,
+  // Zoom change per press of a zoom in or zoom out button.
+  BUTTON_STEP: 1.25,
   // Each animation frame closes this fraction of the gap between the shown zoom and the target
   // zoom, so a zoom glides over about ten frames.
   GLIDE_FRACTION: 0.25,
@@ -36,8 +40,9 @@ export const constants_readerWheel = {
   // Some mice scroll by lines. One line counts as this many CSS px.
   LINE_PX: 16,
   // A pixel-mode wheel event with a whole-number delta at least this big counts as one mouse wheel
-  // notch. Chrome sends 100 or 120 per notch. A trackpad sends many smaller events.
-  NOTCH_MIN_PX: 50,
+  // notch. Chrome sends 100 or 120 per notch, and Firefox on macOS sends 48 (3 lines of 16 px). A
+  // trackpad sends many smaller events.
+  NOTCH_MIN_PX: 40,
   // Each animation frame of a smooth step closes this fraction of the distance left.
   STEP_GLIDE_FRACTION: 0.3,
 };
@@ -63,8 +68,8 @@ export const constants_readerSettle = {
 };
 
 export const constants_readerNote = {
-  // How long the note about another device's spot stays up.
-  CONTINUED_MS: 6 * 1000,
+  // How long a note that needs no answer stays up, such as the note about another device's spot.
+  VISIBLE_MS: 6 * 1000,
 };
 
 export const constants_contentBounds = {
@@ -84,6 +89,19 @@ export const constants_readerSettings = {
   STORAGE_KEY: "jlmr-reader-settings",
   // Followed by the book's content hash.
   BOOK_STORAGE_KEY_PREFIX: "jlmr-book-reader-settings:",
+};
+
+export const constants_readerToolbar = {
+  // A bar slides out of view the way it came in. Opacity covers the shadow.
+  SLIDE: "motion-safe:transition-[translate,opacity] motion-safe:duration-200",
+  HIDDEN_UP: "-translate-y-[calc(100%+1.5rem)] opacity-0 pointer-events-none",
+  HIDDEN_DOWN: "translate-y-[calc(100%+1.5rem)] opacity-0 pointer-events-none",
+  // The theme button moves to the next theme in this order.
+  NEXT_THEME: {
+    [ReaderThemes.Light]: ReaderThemes.Dark,
+    [ReaderThemes.Dark]: ReaderThemes.System,
+    [ReaderThemes.System]: ReaderThemes.Light,
+  } satisfies Record<ReaderTheme, ReaderTheme>,
 };
 
 export const constants_toolbarAutoHide = {

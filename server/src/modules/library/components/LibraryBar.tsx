@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { JlmrIconCheck } from "#/lib/design-tokens/icons/JlmrIconCheck.tsx";
 import { JlmrIconChevronDown } from "#/lib/design-tokens/icons/JlmrIconChevronDown.tsx";
 import { JlmrIconGrid } from "#/lib/design-tokens/icons/JlmrIconGrid.tsx";
+import { JlmrIconLayers } from "#/lib/design-tokens/icons/JlmrIconLayers.tsx";
 import { JlmrIconList } from "#/lib/design-tokens/icons/JlmrIconList.tsx";
 import { JlmrIconPalette } from "#/lib/design-tokens/icons/JlmrIconPalette.tsx";
 import { JlmrIconMore } from "#/lib/design-tokens/icons/JlmrIconMore.tsx";
@@ -150,6 +151,10 @@ export function LibraryBar(props: LibraryBarProps) {
                   <Menu.LinkItem className={constants_popup.ITEM} render={<Link to="/look" />}>
                     <JlmrIconPalette size="small" />
                     Library look
+                  </Menu.LinkItem>
+                  <Menu.LinkItem className={constants_popup.ITEM} render={<Link to="/lab" />}>
+                    <JlmrIconLayers size="small" />
+                    Lab
                   </Menu.LinkItem>
                   <Menu.Separator className={constants_popup.SEPARATOR} />
                   <Menu.Item className={constants_popup.ITEM} onClick={props.onSignOut}>

@@ -1,7 +1,7 @@
 import { type AxisMode, AxisModes } from "@jlmr/shared/modules/reader/types/axis-mode";
 import { getReaderThemes, readerTheme_label } from "@jlmr/shared/modules/reader/types/reader-theme";
 import { Dialog } from "@base-ui/react/dialog";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { JlmrIconClose } from "#/lib/design-tokens/icons/JlmrIconClose.tsx";
 import { constants_dialog } from "#/lib/ui/constants.ts";
@@ -20,11 +20,14 @@ type ReaderSettingsDialogProps = {
   open: boolean;
   settings: ReaderSettings;
   onChange: (change: Partial<ReaderSettings>) => void;
+  /** This book's scroll step in CSS px. Null keeps the browser's own step. */
+  scrollStep: number | null;
+  onScrollStepChange: (scrollStep: number | null) => void;
   onClose: () => void;
 };
 
-/** The reader settings that apply to every book, in a Base UI dialog over the pages. */
-export function ReaderSettingsDialog({ open, settings, onChange, onClose }: ReaderSettingsDialogProps) {
+/** The reader settings, in a Base UI dialog over the pages: first this book's own, then those for every book. */
+export function ReaderSettingsDialog({ open, settings, onChange, scrollStep, onScrollStepChange, onClose }: ReaderSettingsDialogProps) {
   return (
     <Dialog.Root
       open={open}
@@ -46,6 +49,11 @@ export function ReaderSettingsDialog({ open, settings, onChange, onClose }: Read
           </div>
 
           <div className="flex flex-col gap-4">
+            <p className="text-small font-semibold text-muted">This book</p>
+            <SettingRow label="Scroll step" hint="How far one mouse wheel notch or arrow key moves. Empty keeps the browser's own step.">
+              <ScrollStepField scrollStep={scrollStep} onChange={onScrollStepChange} />
+            </SettingRow>
+            <p className="text-small font-semibold text-muted">Every book</p>
             <SettingRow label="Pan">
               <JlmrSegments
                 label="Pan"
@@ -103,5 +111,37 @@ function SettingRow({ label, hint, children }: { label: string; hint?: string; c
       </div>
       {children}
     </div>
+  );
+}
+
+/** The scroll step in px. An empty field means the browser's own step. */
+function ScrollStepField({ scrollStep, onChange }: { scrollStep: number | null; onChange: (scrollStep: number | null) => void }) {
+  // The dialog mounts its content on open, so the field starts from the saved step each time.
+  const [text, setText] = useState(scrollStep === null ? "" : String(scrollStep));
+
+  function change(next: string) {
+    setText(next);
+    if (next.trim() === "") {
+      onChange(null);
+      return;
+    }
+    const step = Number(next);
+    // A half-typed or invalid value keeps the last good step.
+    if (Number.isInteger(step) && step > 0) onChange(step);
+  }
+
+  return (
+    <label className="flex shrink-0 items-center gap-2">
+      <input
+        type="number"
+        min={1}
+        aria-label="Scroll step in px"
+        className="h-control-sm w-20 rounded-sm border border-border-strong bg-background text-center"
+        value={text}
+        onChange={(event) => change(event.target.value)}
+        placeholder="Auto"
+      />
+      px
+    </label>
   );
 }

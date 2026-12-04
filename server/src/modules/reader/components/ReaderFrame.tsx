@@ -3,7 +3,8 @@ import { type MouseEvent, type PointerEvent, type ReactNode, useRef, useState } 
 import { constants_toolbarAutoHide } from "#/modules/reader/constants.ts";
 
 type ReaderFrameProps = {
-  toolbar: ReactNode;
+  /** Draws the toolbar, shown or hidden. The toolbar places its own bars and slides them out of view. */
+  toolbar: (visible: boolean) => ReactNode;
   /** Whether the pointer near the top of the screen shows the toolbar, as well as the center click. */
   revealOnHover: boolean;
   /** The pages and everything floating over the pages. */
@@ -11,13 +12,13 @@ type ReaderFrameProps = {
 };
 
 /**
- * The reader's screen: the pages, with the toolbar floating over the top. The book opens with the
- * toolbar hidden. A click in the middle of the screen shows or hides the toolbar, as in Moon+ Reader.
- * The toolbar slides up out of view, so the page never moves when the toolbar shows or hides.
+ * The reader's screen: the pages, with the toolbar's bars floating over them. The book opens with the
+ * toolbar shown. A click in the middle of the screen shows or hides the toolbar, as in Moon+ Reader.
+ * The bars slide out of view, so the page never moves when the toolbar shows or hides.
  */
 export function ReaderFrame({ toolbar, revealOnHover, children }: ReaderFrameProps) {
   // Set by a center click.
-  const [shown, setShown] = useState(false);
+  const [shown, setShown] = useState(true);
   // Set while the pointer is near the top of the screen, when hover reveal is on.
   const [near, setNear] = useState(false);
   const visible = shown || (revealOnHover && near);
@@ -26,8 +27,9 @@ export function ReaderFrame({ toolbar, revealOnHover, children }: ReaderFramePro
 
   function onPointerMove(event: PointerEvent) {
     if (!revealOnHover) return;
-    const toolbarHeight = toolbarBox.current?.offsetHeight ?? 0;
-    setNear(event.clientY <= toolbarHeight + constants_toolbarAutoHide.HOVER_REACH_PX);
+    // The toolbar box draws no box of its own, so the top bar, its first part, gives the height.
+    const toolbarBottom = toolbarBox.current?.firstElementChild?.getBoundingClientRect().height ?? 0;
+    setNear(event.clientY <= toolbarBottom + constants_toolbarAutoHide.HOVER_REACH_PX);
   }
 
   function onClick(event: MouseEvent<HTMLDivElement>) {
@@ -51,13 +53,9 @@ export function ReaderFrame({ toolbar, revealOnHover, children }: ReaderFramePro
       onClick={onClick}
     >
       <div className="absolute inset-0">{children}</div>
-      <div
-        ref={toolbarBox}
-        className={`absolute inset-x-0 top-0 z-toolbar shadow-md motion-safe:transition-transform motion-safe:duration-200 ${visible ? "" : "-translate-y-full"}`}
-        // A keyboard reader tabbing into the hidden toolbar brings the toolbar back.
-        onFocusCapture={() => setShown(true)}
-      >
-        {toolbar}
+      {/* `contents` leaves the bars placed against the frame. A keyboard reader tabbing into a hidden bar brings the toolbar back. */}
+      <div ref={toolbarBox} className="contents" onFocusCapture={() => setShown(true)}>
+        {toolbar(visible)}
       </div>
     </div>
   );
