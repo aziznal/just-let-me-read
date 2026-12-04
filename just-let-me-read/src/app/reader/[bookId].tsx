@@ -70,8 +70,8 @@ export default function Reader() {
   const { width: screenWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  // The book opens with the toolbar hidden. A tap in the middle of the pages shows or hides it.
-  const [toolbarShown, setToolbarShown] = useState(false);
+  // The book opens with the toolbar shown. A tap in the middle of the pages shows or hides it.
+  const [toolbarShown, setToolbarShown] = useState(true);
   const systemDark = useColorScheme() === "dark";
   const [book, setBook] = useState<Book>({ status: "loading" });
   const [settings, setSettings] = useState<ReaderSettings>(() => schema_readerSettings.parse({}));
