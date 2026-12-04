@@ -1,7 +1,12 @@
 import { constants_textLength } from "@jlmr/shared/constants/text-length";
 import type { Schema_Shelf } from "@jlmr/shared/modules/library/schemas/shelf";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+
+import { JlmrIconChevronDown } from "@/lib/design-tokens/icons/JlmrIconChevronDown";
+import { JlmrIconChevronUp } from "@/lib/design-tokens/icons/JlmrIconChevronUp";
+import { JlmrIconPlus } from "@/lib/design-tokens/icons/JlmrIconPlus";
+import { JlmrIconTrash } from "@/lib/design-tokens/icons/JlmrIconTrash";
 
 import { orpcClient } from "@/integrations/orpc/client";
 import { service_serverShelves_create } from "@/modules/library/services/create-server-shelf";
@@ -109,9 +114,9 @@ function ShelvesEditor({ shelves, bookCounts, onChanged, onClose }: Parameters<t
               }
             />
             <Text style={styles.count}>{bookCounts.get(shelf.id) ?? 0}</Text>
-            <IconButton label={`Move ${shelf.name} up`} text="↑" disabled={index === 0} onPress={() => move(index, -1)} />
-            <IconButton label={`Move ${shelf.name} down`} text="↓" disabled={index === list.length - 1} onPress={() => move(index, 1)} />
-            <IconButton label={`Delete ${shelf.name}`} text="✕" onPress={() => setDeleting(shelf)} />
+            <IconButton label={`Move ${shelf.name} up`} icon={<JlmrIconChevronUp />} disabled={index === 0} onPress={() => move(index, -1)} />
+            <IconButton label={`Move ${shelf.name} down`} icon={<JlmrIconChevronDown />} disabled={index === list.length - 1} onPress={() => move(index, 1)} />
+            <IconButton label={`Delete ${shelf.name}`} icon={<JlmrIconTrash color="danger" />} onPress={() => setDeleting(shelf)} />
           </View>
         ))}
       </ScrollView>
@@ -130,8 +135,9 @@ function ShelvesEditor({ shelves, bookCounts, onChanged, onClose }: Parameters<t
           accessibilityRole="button"
           disabled={newName.trim() === ""}
           onPress={() => addShelf()}
-          style={[styles.button, styles.primary, newName.trim() === "" && styles.disabled]}
+          style={[styles.button, styles.primary, styles.withIcon, newName.trim() === "" && styles.disabled]}
         >
+          <JlmrIconPlus size="small" color="accentFg" />
           <Text style={styles.primaryText}>Add</Text>
         </Pressable>
       </View>
@@ -172,7 +178,7 @@ function ShelfNameInput({ shelf, onRename }: { shelf: Shelf; onRename: (name: st
   );
 }
 
-function IconButton(props: { label: string; text: string; disabled?: boolean; onPress: () => void }) {
+function IconButton(props: { label: string; icon: ReactNode; disabled?: boolean; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -181,7 +187,7 @@ function IconButton(props: { label: string; text: string; disabled?: boolean; on
       onPress={props.onPress}
       style={[styles.icon, props.disabled && styles.disabled]}
     >
-      <Text style={styles.iconText}>{props.text}</Text>
+      {props.icon}
     </Pressable>
   );
 }
@@ -240,10 +246,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  iconText: {
-    fontSize: 18,
-    color: libraryColors.foreground,
-  },
   disabled: {
     opacity: 0.35,
   },
@@ -278,6 +280,11 @@ const styles = StyleSheet.create({
   primary: {
     backgroundColor: libraryColors.accent,
   },
+  withIcon: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
   primaryText: {
     fontSize: 16,
     fontWeight: "600",
@@ -289,6 +296,6 @@ const styles = StyleSheet.create({
   dangerText: {
     fontSize: 16,
     fontWeight: "600",
-    color: libraryColors.raised,
+    color: libraryColors.dangerFg,
   },
 });

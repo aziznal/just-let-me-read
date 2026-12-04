@@ -3,7 +3,6 @@ import { err, ok, tryCatch } from "@jlmr/shared/result";
 
 import type { orpcClient } from "@/integrations/orpc/client";
 
-/** Saves the reader's library look for every device. */
 export async function service_serverLibrary_saveLook(ctx: { orpc: typeof orpcClient }, args: Schema_SaveLibraryLook) {
   const [requestError, answer] = await tryCatch(() => ctx.orpc.library.saveLibraryLook(args));
   if (requestError) return err({ reason: "server-library/save-look/request-failed" });

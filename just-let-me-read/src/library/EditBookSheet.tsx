@@ -1,5 +1,6 @@
+import { constants_textLength } from "@jlmr/shared/constants/text-length";
 import { constants_coverHue } from "@jlmr/shared/modules/library/constants";
-import { type LibraryBook, libraryBook_hueSwatch } from "@jlmr/shared/modules/library/library-book";
+import { type LibraryBook, libraryBook_autoHue, libraryBook_hueSwatch } from "@jlmr/shared/modules/library/library-book";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
@@ -30,11 +31,11 @@ export function EditBookSheet({
 function EditBookForm({ book, onClose, onSaved }: { book: LibraryBook; onClose: () => void; onSaved: () => void }) {
   const [title, setTitle] = useState(book.title);
   // Null means "Auto": the hue taken from the file's title.
-  const [hue, setHue] = useState<number | null>(book.hue === book.seed % 360 ? null : book.hue);
+  const [hue, setHue] = useState<number | null>(book.hue === libraryBook_autoHue(book.seed) ? null : book.hue);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const cleanTitle = title.trim();
-  const preview = { ...book, title: cleanTitle || book.fileTitle, hue: hue ?? book.seed % 360 };
+  const preview = { ...book, title: cleanTitle || book.fileTitle, hue: hue ?? libraryBook_autoHue(book.seed) };
 
   async function save() {
     setSaving(true);
@@ -63,7 +64,7 @@ function EditBookForm({ book, onClose, onSaved }: { book: LibraryBook; onClose: 
         <BookCover book={preview} width={84} />
         <View style={styles.fields}>
           <Text style={styles.label}>Title</Text>
-          <TextInput value={title} onChangeText={setTitle} maxLength={255} style={styles.input} />
+          <TextInput value={title} onChangeText={setTitle} maxLength={constants_textLength.TITLE} style={styles.input} />
           {cleanTitle !== book.fileTitle && (
             <Pressable accessibilityRole="button" onPress={() => setTitle(book.fileTitle)}>
               <Text style={styles.link} numberOfLines={2}>

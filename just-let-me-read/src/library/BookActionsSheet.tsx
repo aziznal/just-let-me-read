@@ -3,6 +3,14 @@ import type { Schema_Shelf } from "@jlmr/shared/modules/library/schemas/shelf";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { JlmrIconBookOpen } from "@/lib/design-tokens/icons/JlmrIconBookOpen";
+import { JlmrIconDownload } from "@/lib/design-tokens/icons/JlmrIconDownload";
+import { JlmrIconPencil } from "@/lib/design-tokens/icons/JlmrIconPencil";
+import { JlmrIconPlus } from "@/lib/design-tokens/icons/JlmrIconPlus";
+import { JlmrIconRemoveFromDevice } from "@/lib/design-tokens/icons/JlmrIconRemoveFromDevice";
+import { JlmrIconShelf } from "@/lib/design-tokens/icons/JlmrIconShelf";
+import { JlmrIconTrash } from "@/lib/design-tokens/icons/JlmrIconTrash";
+
 import { libraryColors } from "./library-colors";
 import type { LibraryEntry } from "./library-entry";
 import { Sheet, SheetItem } from "./Sheet";
@@ -57,14 +65,15 @@ function BookActions({
         <View>
           {title}
           <SheetItem
+            icon={entry.local !== null ? <JlmrIconBookOpen /> : <JlmrIconDownload />}
             label={entry.local !== null ? "Open" : "Download to this device"}
             disabled={entry.local === null && entry.serverFile === null}
             onPress={close(() => onOpen(entry))}
           />
-          {entry.onServer && <SheetItem label="Edit title and color" onPress={close(() => onEdit(entry))} />}
-          {entry.onServer && <SheetItem label="Move to shelf" onPress={() => setStep("move")} />}
-          {entry.local !== null && <SheetItem label="Remove from this device" onPress={() => setStep("remove")} />}
-          {entry.onServer && <SheetItem label="Delete from all devices" danger onPress={() => setStep("delete")} />}
+          {entry.onServer && <SheetItem icon={<JlmrIconPencil />} label="Edit title and color" onPress={close(() => onEdit(entry))} />}
+          {entry.onServer && <SheetItem icon={<JlmrIconShelf />} label="Move to shelf" onPress={() => setStep("move")} />}
+          {entry.local !== null && <SheetItem icon={<JlmrIconRemoveFromDevice />} label="Remove from this device" onPress={() => setStep("remove")} />}
+          {entry.onServer && <SheetItem icon={<JlmrIconTrash color="danger" />} label="Delete from all devices" danger onPress={() => setStep("delete")} />}
         </View>
       );
     case "move":
@@ -86,7 +95,7 @@ function BookActions({
               />
             ))}
             <View style={styles.separator} />
-            <SheetItem label="New shelf…" onPress={() => setStep("new-shelf")} />
+            <SheetItem icon={<JlmrIconPlus />} label="New shelf…" onPress={() => setStep("new-shelf")} />
           </ScrollView>
         </View>
       );
@@ -238,6 +247,6 @@ const styles = StyleSheet.create({
   dangerText: {
     fontSize: 16,
     fontWeight: "600",
-    color: libraryColors.raised,
+    color: libraryColors.dangerFg,
   },
 });

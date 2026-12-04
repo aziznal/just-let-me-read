@@ -1,7 +1,18 @@
-import { getLibraryViews, type LibraryView, libraryView_label } from "@jlmr/shared/modules/library/types/library-view";
+import { getLibraryViews, type LibraryView, LibraryViews, libraryView_label } from "@jlmr/shared/modules/library/types/library-view";
+import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { JlmrIconGrid } from "@/lib/design-tokens/icons/JlmrIconGrid";
+import { JlmrIconList } from "@/lib/design-tokens/icons/JlmrIconList";
+import { JlmrIconShelf } from "@/lib/design-tokens/icons/JlmrIconShelf";
+
 import { libraryColors } from "./library-colors";
+
+const VIEW_ICONS: Record<LibraryView, (chosen: boolean) => ReactNode> = {
+  [LibraryViews.Shelf]: (chosen) => <JlmrIconShelf size="small" color={chosen ? "foreground" : "muted"} />,
+  [LibraryViews.Covers]: (chosen) => <JlmrIconGrid size="small" color={chosen ? "foreground" : "muted"} />,
+  [LibraryViews.Panes]: (chosen) => <JlmrIconList size="small" color={chosen ? "foreground" : "muted"} />,
+};
 
 /** Picks one of the three library views. */
 export function LibraryViewBar({ view, onView }: { view: LibraryView; onView: (view: LibraryView) => void }) {
@@ -15,6 +26,7 @@ export function LibraryViewBar({ view, onView }: { view: LibraryView; onView: (v
           onPress={() => onView(each)}
           style={[styles.segment, each === view && styles.chosen]}
         >
+          {VIEW_ICONS[each](each === view)}
           <Text style={[styles.label, each === view && styles.chosenLabel]} numberOfLines={1}>
             {libraryView_label(each)}
           </Text>
@@ -35,6 +47,8 @@ const styles = StyleSheet.create({
   },
   segment: {
     flex: 1,
+    flexDirection: "row",
+    gap: 6,
     minHeight: 36,
     alignItems: "center",
     justifyContent: "center",

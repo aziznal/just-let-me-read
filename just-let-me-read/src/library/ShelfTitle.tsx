@@ -2,6 +2,8 @@ import type { LibraryShelf } from "@jlmr/shared/modules/library/library-shelves"
 import { LibraryShelfKinds } from "@jlmr/shared/modules/library/types/library-shelf-kind";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { JlmrIconPencil } from "@/lib/design-tokens/icons/JlmrIconPencil";
+
 import { libraryColors } from "./library-colors";
 
 /** A shelf's name and book count. The reader's shelves and "Unsorted" also offer "Edit shelves". */
@@ -15,6 +17,7 @@ export function ShelfTitle({ shelf, onEditShelves }: { shelf: LibraryShelf; onEd
       <Text style={styles.count}>{shelf.books.length}</Text>
       {editable && (
         <Pressable accessibilityRole="button" hitSlop={10} onPress={onEditShelves} style={styles.edit}>
+          <JlmrIconPencil size="small" color="accent" />
           <Text style={styles.editText}>Edit shelves</Text>
         </Pressable>
       )}
@@ -43,7 +46,11 @@ const styles = StyleSheet.create({
     color: libraryColors.muted,
   },
   edit: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
     marginLeft: "auto",
+    alignSelf: "center",
   },
   editText: {
     fontSize: 13,

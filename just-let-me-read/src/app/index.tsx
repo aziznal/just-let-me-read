@@ -26,7 +26,10 @@ import { type SyncNowOutcome, SyncNowOutcomes } from "@/modules/library/types/sy
 import { useBookDownloader } from "@/modules/library/use-book-download-sync";
 import { useBookUploads } from "@/modules/library/use-book-upload-sync";
 import { serverTrackingSender_requestAndWait } from "@/modules/tracking/server-tracking-sender";
+import { JlmrIconClose } from "@/lib/design-tokens/icons/JlmrIconClose";
 import { JlmrIconEllipsis } from "@/lib/design-tokens/icons/JlmrIconEllipsis";
+import { JlmrIconPlus } from "@/lib/design-tokens/icons/JlmrIconPlus";
+import { JlmrIconSearch } from "@/lib/design-tokens/icons/JlmrIconSearch";
 
 import { type Schema_User, schema_user } from "@jlmr/shared/modules/auth/schemas/user";
 import {
@@ -199,16 +202,15 @@ export default function Library() {
   );
 
   function statusOf(entry: LibraryEntry): string {
-    const { book, local, serverFile } = entry;
-    if (local === null) {
-      if (downloader.current?.contentHash === book.contentHash) return `Downloading ${downloader.current.percent}%`;
-      if (serverFile === null) return "Not uploaded yet";
-      const where = serverFile.removedHere ? "Removed from this device" : "On your other devices";
-      return `${where} · ${formatMegabytes(serverFile.fileSize)}`;
+    if (entry.local === null) {
+      if (downloader.current?.contentHash === entry.book.contentHash) return `Downloading ${downloader.current.percent}%`;
+      if (entry.serverFile === null) return "Not uploaded yet";
+      const where = entry.serverFile.removedHere ? "Removed from this device" : "On your other devices";
+      return `${where} · ${formatMegabytes(entry.serverFile.fileSize)}`;
     }
-    if (uploads.current?.bookId === local.id) return `Uploading ${uploads.current.percent}%`;
-    const syncLabel = syncLabelOf(local.id);
-    const progress = progressLabel(book);
+    if (uploads.current?.bookId === entry.local.id) return `Uploading ${uploads.current.percent}%`;
+    const syncLabel = syncLabelOf(entry.local.id);
+    const progress = progressLabel(entry.book);
     return syncLabel === null ? progress : `${progress} · ${syncLabel}`;
   }
 
@@ -347,14 +349,22 @@ export default function Library() {
         )}
         <LibraryNotice message={notice} onDismiss={dismissNotice} />
         {error !== null && <Text style={styles.message}>{error}</Text>}
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Find a book"
-          placeholderTextColor={libraryColors.muted}
-          returnKeyType="search"
-          style={styles.search}
-        />
+        <View style={styles.search}>
+          <JlmrIconSearch size="small" color="muted" />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Find a book"
+            placeholderTextColor={libraryColors.muted}
+            returnKeyType="search"
+            style={styles.searchInput}
+          />
+          {query !== "" && (
+            <Pressable accessibilityRole="button" accessibilityLabel="Clear the search" hitSlop={12} onPress={() => setQuery("")}>
+              <JlmrIconClose size="small" color="muted" />
+            </Pressable>
+          )}
+        </View>
         <LibraryViewBar view={view} onView={setView} />
         {books !== null && entries.length === 0 ? (
           <Text style={styles.message}>No books yet. Tap + to add a PDF.</Text>
@@ -381,7 +391,7 @@ export default function Library() {
             pickBooks().catch((pickError: unknown) => setError(String(pickError)));
           }}
         >
-          <Text style={styles.fabText}>+</Text>
+          <JlmrIconPlus size="heading" color="accentFg" />
         </Pressable>
         <LibraryMenuSheet
           visible={menuOpen}
@@ -513,12 +523,19 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   search: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
     minHeight: 44,
     marginHorizontal: 16,
     marginTop: 8,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     borderRadius: 22,
     backgroundColor: libraryColors.surface,
+  },
+  searchInput: {
+    flex: 1,
+    minWidth: 0,
     fontSize: 16,
     color: libraryColors.foreground,
   },
@@ -532,10 +549,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: libraryColors.accent,
     elevation: 4,
-  },
-  fabText: {
-    color: libraryColors.accentFg,
-    fontSize: 28,
-    lineHeight: 30,
   },
 });

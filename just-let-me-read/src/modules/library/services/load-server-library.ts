@@ -3,7 +3,6 @@ import { err, ok, tryCatch } from "@jlmr/shared/result";
 
 import type { orpcClient } from "@/integrations/orpc/client";
 
-/** The user's books, shelves and library look from the server, in parallel. */
 export async function service_serverLibrary_load(ctx: { orpc: typeof orpcClient }) {
   const [requestError, answers] = await tryCatch(() =>
     Promise.all([ctx.orpc.library.listBooks(), ctx.orpc.library.listShelves(), ctx.orpc.library.getLibraryLook()]),

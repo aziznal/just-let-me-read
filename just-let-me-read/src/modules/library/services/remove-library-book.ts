@@ -67,14 +67,11 @@ export async function service_library_removeFromDevice(
 
   // The row is gone, so a file left behind only costs space. Each failure is reported and skipped.
   const leftBehind: string[] = [];
-  const pdf = new File(bookFileUri(args.book.id));
-  const settings = bookReaderSettings_file(args.book.contentHash);
-  const pages = bookPageCacheFolder(args.book.id);
-  for (const [name, entry] of [
-    ["pdf", pdf],
-    ["settings", settings],
-    ["pages", pages],
-  ] as const) {
+  for (const [name, entry] of Object.entries({
+    pdf: new File(bookFileUri(args.book.id)),
+    settings: bookReaderSettings_file(args.book.contentHash),
+    pages: bookPageCacheFolder(args.book.id),
+  })) {
     const [fileError] = tryCatchSync(() => {
       if (entry.exists) entry.delete();
     });

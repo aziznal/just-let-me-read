@@ -3,7 +3,6 @@ import { err, ok, tryCatch } from "@jlmr/shared/result";
 
 import type { orpcClient } from "@/integrations/orpc/client";
 
-/** Deletes a book from the server, so every other device removes its copy on its next sync. */
 export async function service_serverLibrary_deleteBook(
   ctx: { orpc: typeof orpcClient },
   args: Schema_DeleteBook,

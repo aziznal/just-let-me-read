@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { JlmrIconReset } from "@/lib/design-tokens/icons/JlmrIconReset";
 import { appDb } from "@/integrations/drizzle/drizzle-client";
 import { orpcClient } from "@/integrations/orpc/client";
 import { service_library_load } from "@/modules/library/services/load-library";
@@ -112,7 +113,8 @@ function LookEditor({ loaded }: { loaded: Loaded }) {
           title: "Library look",
           headerRight: () => (
             <View style={styles.headerActions}>
-              <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setLook(DEFAULT_LOOK)}>
+              <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setLook(DEFAULT_LOOK)} style={styles.defaults}>
+                <JlmrIconReset size="small" />
                 <Text style={styles.headerText}>Defaults</Text>
               </Pressable>
               <Pressable
@@ -137,7 +139,6 @@ function LookEditor({ loaded }: { loaded: Loaded }) {
           onChange={setPreview}
         />
       </View>
-      {/* `pointerEvents="none"` keeps the preview from taking taps or scrolls. */}
       <View style={styles.preview} pointerEvents="none">
         {previewProps.shelves.length === 0 ? (
           <Text style={styles.empty}>Add a book to the library to see a preview.</Text>
@@ -218,6 +219,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 16,
+  },
+  defaults: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
   },
   headerText: {
     fontSize: 15,

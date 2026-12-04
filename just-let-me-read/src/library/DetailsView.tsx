@@ -39,17 +39,17 @@ export function DetailsView(props: LibraryViewProps) {
             <DraggableBook entry={entry} style={styles.book}>
               <BookCover book={book} width={44} />
               <View style={styles.text}>
-              <Text style={styles.title} numberOfLines={2}>
-                {book.title}
-              </Text>
-              <Text style={styles.status} numberOfLines={1}>
-                {props.statusOf(entry)}
-              </Text>
-              {libraryBook_state(book) === BookProgressStates.Reading && (
-                <View style={styles.progress}>
-                  <BookProgressBar value={libraryBook_progress(book) ?? 0} />
-                </View>
-              )}
+                <Text style={styles.title} numberOfLines={2}>
+                  {book.title}
+                </Text>
+                <Text style={styles.status} numberOfLines={1}>
+                  {props.statusOf(entry)}
+                </Text>
+                {libraryBook_state(book) === BookProgressStates.Reading && (
+                  <View style={styles.progress}>
+                    <BookProgressBar value={libraryBook_progress(book) ?? 0} />
+                  </View>
+                )}
               </View>
             </DraggableBook>
             <Pressable

@@ -12,7 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Animated, StyleSheet, View, type ViewStyle } from "react-native";
+import { Animated, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 
 import { BookCover } from "./BookCover";
@@ -195,7 +195,7 @@ export function ShelfDropZone({
   zoneKey: string;
   shelf: LibraryShelf;
   children: ReactNode;
-  style?: ViewStyle | (ViewStyle | false)[];
+  style?: StyleProp<ViewStyle>;
 }) {
   const actions = useContext(BookDragActionsContext);
   const { overKey } = useContext(BookDragStateContext);

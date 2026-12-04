@@ -1,7 +1,10 @@
-import { type LibraryBook, libraryBook_progress } from "@jlmr/shared/modules/library/library-book";
+import { type LibraryBook, libraryBook_progress, libraryBook_state } from "@jlmr/shared/modules/library/library-book";
+import { BookProgressStates } from "@jlmr/shared/modules/library/types/book-progress-state";
 import { LibraryShelfKinds } from "@jlmr/shared/modules/library/types/library-shelf-kind";
 import { useMemo, useState } from "react";
 import { FlatList, ScrollView, StyleSheet, Text, View } from "react-native";
+
+import { JlmrIconCheck } from "@/lib/design-tokens/icons/JlmrIconCheck";
 
 import { DraggableBook, ShelfDropZone } from "./book-drag";
 import { BookCover } from "./BookCover";
@@ -93,7 +96,14 @@ export function CoversView(props: LibraryViewProps) {
                   if (entry === undefined) return null;
                   return (
                     <DraggableBook key={book.contentHash} entry={entry} style={{ width: coverWidth, opacity: entry.local === null ? 0.6 : 1 }}>
-                      <BookCover book={book} width={coverWidth} />
+                      <View>
+                        <BookCover book={book} width={coverWidth} />
+                        {libraryBook_state(book) === BookProgressStates.Finished && (
+                          <View style={styles.finished}>
+                            <JlmrIconCheck size="small" color="accentFg" />
+                          </View>
+                        )}
+                      </View>
                       <Text style={styles.title} numberOfLines={2}>
                         {book.title}
                       </Text>
@@ -132,6 +142,17 @@ const styles = StyleSheet.create({
   status: {
     fontSize: 12,
     color: libraryColors.muted,
+  },
+  finished: {
+    position: "absolute",
+    right: 6,
+    bottom: 6,
+    width: 22,
+    height: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 11,
+    backgroundColor: libraryColors.accent,
   },
   empty: {
     paddingHorizontal: SIDE,

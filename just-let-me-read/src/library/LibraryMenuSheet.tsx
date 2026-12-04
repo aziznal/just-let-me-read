@@ -1,6 +1,11 @@
 import { type BookOrder, bookOrder_label, getBookOrders } from "@jlmr/shared/modules/library/types/book-order";
 import { StyleSheet, Text, View } from "react-native";
 
+import { JlmrIconPalette } from "@/lib/design-tokens/icons/JlmrIconPalette";
+import { JlmrIconShelf } from "@/lib/design-tokens/icons/JlmrIconShelf";
+import { JlmrIconSignOut } from "@/lib/design-tokens/icons/JlmrIconSignOut";
+import { JlmrIconSync } from "@/lib/design-tokens/icons/JlmrIconSync";
+
 import { libraryColors } from "./library-colors";
 import { Sheet, SheetItem } from "./Sheet";
 
@@ -35,12 +40,12 @@ export function LibraryMenuSheet(props: {
       ))}
       <View style={styles.separator} />
       {props.onSync !== null && (
-        <SheetItem label={props.syncing ? "Syncing…" : "Sync"} disabled={props.syncing} onPress={close(props.onSync)} />
+        <SheetItem icon={<JlmrIconSync />} label={props.syncing ? "Syncing…" : "Sync"} disabled={props.syncing} onPress={close(props.onSync)} />
       )}
-      {props.onEditShelves !== null && <SheetItem label="Edit shelves" onPress={close(props.onEditShelves)} />}
-      {props.onLook !== null && <SheetItem label="Library look" onPress={close(props.onLook)} />}
+      {props.onEditShelves !== null && <SheetItem icon={<JlmrIconShelf />} label="Edit shelves" onPress={close(props.onEditShelves)} />}
+      {props.onLook !== null && <SheetItem icon={<JlmrIconPalette />} label="Library look" onPress={close(props.onLook)} />}
       <View style={styles.separator} />
-      <SheetItem label="Sign out" onPress={close(props.onSignOut)} />
+      <SheetItem icon={<JlmrIconSignOut />} label="Sign out" onPress={close(props.onSignOut)} />
     </Sheet>
   );
 }

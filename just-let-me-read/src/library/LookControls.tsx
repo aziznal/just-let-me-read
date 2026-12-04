@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
+import { JlmrIconMinus } from "@/lib/design-tokens/icons/JlmrIconMinus";
+import { JlmrIconPlus } from "@/lib/design-tokens/icons/JlmrIconPlus";
+
 import { libraryColors } from "./library-colors";
 
 /** A titled box of controls on the look screen. */
@@ -62,16 +65,16 @@ export function LookStepper(props: {
   const to = (value: number) => Math.round(Math.min(Math.max(value, props.min), props.max) * 100) / 100;
   return (
     <View style={styles.stepper} accessibilityRole="adjustable" accessibilityLabel={props.label}>
-      <StepButton text="−" label={`Less ${props.label}`} disabled={props.value <= props.min} onPress={() => props.onChange(to(props.value - props.step))} />
+      <StepButton icon={<JlmrIconMinus />} label={`Less ${props.label}`} disabled={props.value <= props.min} onPress={() => props.onChange(to(props.value - props.step))} />
       <View style={styles.track}>
         <View style={[styles.fill, { width: `${((props.value - props.min) / (props.max - props.min)) * 100}%` }]} />
       </View>
-      <StepButton text="+" label={`More ${props.label}`} disabled={props.value >= props.max} onPress={() => props.onChange(to(props.value + props.step))} />
+      <StepButton icon={<JlmrIconPlus />} label={`More ${props.label}`} disabled={props.value >= props.max} onPress={() => props.onChange(to(props.value + props.step))} />
     </View>
   );
 }
 
-function StepButton(props: { text: string; label: string; disabled: boolean; onPress: () => void }) {
+function StepButton(props: { icon: ReactNode; label: string; disabled: boolean; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -80,7 +83,7 @@ function StepButton(props: { text: string; label: string; disabled: boolean; onP
       onPress={props.onPress}
       style={[styles.step, props.disabled && styles.disabled]}
     >
-      <Text style={styles.stepText}>{props.text}</Text>
+      {props.icon}
     </Pressable>
   );
 }
@@ -168,10 +171,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 22,
     borderColor: libraryColors.border,
-  },
-  stepText: {
-    fontSize: 20,
-    color: libraryColors.foreground,
   },
   disabled: {
     opacity: 0.35,

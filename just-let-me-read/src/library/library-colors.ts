@@ -11,6 +11,7 @@ export const libraryColors = {
   scrim: color.scrim.light,
   raised: color.raised.light,
   danger: color.danger.light,
+  dangerFg: color.dangerFg.light,
   accent: color.accent.light,
   accentFg: color.accentFg.light,
   accentSoft: color.accentSoft.light,

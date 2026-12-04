@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { JlmrIconCheck } from "@/lib/design-tokens/icons/JlmrIconCheck";
+
 import { libraryColors } from "./library-colors";
 
 /**
@@ -23,12 +25,14 @@ export function Sheet({ visible, onClose, children }: { visible: boolean; onClos
 /** One row in a sheet. */
 export function SheetItem({
   label,
+  icon,
   onPress,
   danger = false,
   selected = false,
   disabled = false,
 }: {
   label: string;
+  icon?: ReactNode;
   onPress: () => void;
   danger?: boolean;
   selected?: boolean;
@@ -42,7 +46,7 @@ export function SheetItem({
       onPress={onPress}
       style={({ pressed }) => [styles.item, pressed && styles.itemPressed, disabled && styles.itemDisabled]}
     >
-      <View style={styles.check}>{selected && <View style={styles.checkDot} />}</View>
+      <View style={styles.check}>{selected ? <JlmrIconCheck color="accent" /> : icon}</View>
       <Text style={[styles.itemText, danger && styles.danger]}>{label}</Text>
     </Pressable>
   );
@@ -88,13 +92,7 @@ const styles = StyleSheet.create({
     color: libraryColors.danger,
   },
   check: {
-    width: 16,
+    width: 24,
     alignItems: "center",
-  },
-  checkDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: libraryColors.accent,
   },
 });
